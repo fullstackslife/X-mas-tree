@@ -1,0 +1,318 @@
+{
+  "generatedAt": "2026-12-18T22:04:54.780Z",
+  "decorations": [
+    {
+      "name": "bauble-red",
+      "file": "decorations/bauble-red.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-crimson",
+      "file": "decorations/bauble-crimson.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-gold",
+      "file": "decorations/bauble-gold.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-yellow-gold",
+      "file": "decorations/bauble-yellow-gold.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-silver",
+      "file": "decorations/bauble-silver.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-chrome",
+      "file": "decorations/bauble-chrome.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-blue",
+      "file": "decorations/bauble-blue.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-sky",
+      "file": "decorations/bauble-sky.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-pink",
+      "file": "decorations/bauble-pink.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-rose",
+      "file": "decorations/bauble-rose.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-candy-swirl",
+      "file": "decorations/bauble-candy-swirl.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "bauble-emerald",
+      "file": "decorations/bauble-emerald.png",
+      "width": 251,
+      "height": 255,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "candy-cane-red",
+      "file": "decorations/candy-cane-red.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "candy-cane-mint",
+      "file": "decorations/candy-cane-mint.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "gingerbread-man",
+      "file": "decorations/gingerbread-man.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "gingerbread-star",
+      "file": "decorations/gingerbread-star.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "snowflake-blue",
+      "file": "decorations/snowflake-blue.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "snowflake-white",
+      "file": "decorations/snowflake-white.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "mini-star-gold",
+      "file": "decorations/mini-star-gold.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "mini-star-silver",
+      "file": "decorations/mini-star-silver.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "heart-red",
+      "file": "decorations/heart-red.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "bell-gold",
+      "file": "decorations/bell-gold.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "holly-sprig",
+      "file": "decorations/holly-sprig.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "pinecone",
+      "file": "decorations/pinecone.png",
+      "width": 265,
+      "height": 260,
+      "defaultScale": 0.6
+    },
+    {
+      "name": "topper-star",
+      "file": "decorations/topper-star.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "topper-angel",
+      "file": "decorations/topper-angel.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "topper-bow",
+      "file": "decorations/topper-bow.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "garland-gold-tinsel",
+      "file": "decorations/garland-gold-tinsel.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "garland-red-beads",
+      "file": "decorations/garland-red-beads.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "garland-popcorn",
+      "file": "decorations/garland-popcorn.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-red",
+      "file": "decorations/present-red.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-green",
+      "file": "decorations/present-green.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-blue",
+      "file": "decorations/present-blue.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-brown",
+      "file": "decorations/present-brown.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-gold",
+      "file": "decorations/present-gold.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    },
+    {
+      "name": "present-candy",
+      "file": "decorations/present-candy.png",
+      "width": 277,
+      "height": 272,
+      "defaultScale": 0.7
+    }
+  ],
+  "trees": [
+    {
+      "name": "fraser-fir",
+      "file": "trees/fraser-fir.png",
+      "width": 631,
+      "height": 1066,
+      "defaultScale": 1
+    },
+    {
+      "name": "snowy-flocked",
+      "file": "trees/snowy-flocked.png",
+      "width": 559,
+      "height": 932,
+      "defaultScale": 1
+    },
+    {
+      "name": "pencil-pine",
+      "file": "trees/pencil-pine.png",
+      "width": 270,
+      "height": 1056,
+      "defaultScale": 1
+    },
+    {
+      "name": "pink-tinsel",
+      "file": "trees/pink-tinsel.png",
+      "width": 553,
+      "height": 1044,
+      "defaultScale": 1
+    },
+    {
+      "name": "charlie-brown",
+      "file": "trees/charlie-brown.png",
+      "width": 341,
+      "height": 624,
+      "defaultScale": 1
+    }
+  ],
+  "backgrounds": [
+    {
+      "name": "cozy-room",
+      "file": "backgrounds/cozy-room.png",
+      "width": 1280,
+      "height": 720,
+      "defaultScale": 1
+    },
+    {
+      "name": "snowy-window",
+      "file": "backgrounds/snowy-window.png",
+      "width": 1280,
+      "height": 720,
+      "defaultScale": 1
+    }
+  ],
+  "audio": {
+    "ornament-pop": "audio/ornament-pop.mp3",
+    "bell-jingle": "audio/bell-jingle.mp3",
+    "light-chime": "audio/light-chime.mp3",
+    "present-thud": "audio/present-thud.mp3",
+    "export-success": "audio/export-success.mp3",
+    "cozy-music": "audio/cozy-music.mp3"
+  }
+}
