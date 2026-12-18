@@ -29,6 +29,19 @@ describe('lightStrand', () => {
     expect(sagAmount(longA, longB)).toBeGreaterThan(sagAmount(shortA, shortB))
   })
 
+  it('bows steep / near-vertical spans off the chord so they do not read as straight lines', () => {
+    const a = { x: 0.48, y: 0.22 }
+    const b = { x: 0.52, y: 0.58 }
+    const mid = sagMidpoint(a, b)
+    const chordX = (a.x + b.x) / 2
+    const chordY = (a.y + b.y) / 2
+    // Must leave the chord sideways (pencil-pine zigzags).
+    expect(Math.abs(mid.x - chordX)).toBeGreaterThan(0.015)
+    // Still hangs at or below the chord midpoint.
+    expect(mid.y).toBeGreaterThanOrEqual(chordY - 1e-9)
+    expect(sagAmount(a, b)).toBeGreaterThanOrEqual(0.028)
+  })
+
   it('never bulges above the higher anchor in the middle third', () => {
     const cases: Array<[ { x: number; y: number }, { x: number; y: number } ]> = [
       [{ x: 0.2, y: 0.3 }, { x: 0.8, y: 0.3 }],

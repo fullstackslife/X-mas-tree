@@ -36,13 +36,15 @@ function clamp(n: number, min: number, max: number) {
 }
 
 export function spanDistance(a: StrandPoint, b: StrandPoint): number {
-  // Sag scales mainly with horizontal reach; near-vertical spans still get a little.
-  return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y) * 0.4)
+  // Include vertical reach strongly so slim-tree zigzags still get visible sag.
+  const dx = Math.abs(b.x - a.x)
+  const dy = Math.abs(b.y - a.y)
+  return Math.max(dx, dy * 0.85, Math.hypot(dx, dy) * 0.55)
 }
 
 /** Sag depth in stage units — deeper for longer spans, never upward. */
 export function sagAmount(a: StrandPoint, b: StrandPoint): number {
-  return clamp(spanDistance(a, b) * 0.22, 0.02, 0.14)
+  return clamp(spanDistance(a, b) * 0.26, 0.028, 0.16)
 }
 
 /**
@@ -56,13 +58,38 @@ export function sagBias(a: StrandPoint, b: StrandPoint): number {
   return clamp(0.5 + Math.sign(dy) * shift, 0.28, 0.72)
 }
 
-export function segmentControl(a: StrandPoint, b: StrandPoint): StrandPoint {
+/**
+ * Desired curve midpoint for a span. Flat spans sag straight down (+y).
+ * Steep / near-vertical spans also bow sideways — pure +y stays on the chord
+ * and reads as a straight line (common on pencil-pine zigzags).
+ */
+export function sagDesired(a: StrandPoint, b: StrandPoint): StrandPoint {
   const sag = sagAmount(a, b)
   const t = sagBias(a, b)
   const midX = a.x + (b.x - a.x) * t
   const midY = a.y + (b.y - a.y) * t
-  // Desired curve midpoint sits sag below the chord point (y grows downward).
-  const desired: StrandPoint = { x: midX, y: midY + sag }
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len = Math.hypot(dx, dy) || 1e-6
+  const ux = dx / len
+  const uy = dy / len
+  // Perpendicular; prefer the side with downward (+y) bias, else away from trunk center.
+  let px = -uy
+  let py = ux
+  if (py < -1e-9 || (Math.abs(py) <= 1e-9 && (midX - 0.5) * px < 0)) {
+    px = -px
+    py = -py
+  }
+  const steep = clamp(Math.abs(uy), 0, 1)
+  const w = steep * steep
+  return {
+    x: midX + px * sag * w,
+    y: midY + sag * (1 - 0.25 * w) + py * sag * w * 0.35,
+  }
+}
+
+export function segmentControl(a: StrandPoint, b: StrandPoint): StrandPoint {
+  const desired = sagDesired(a, b)
   // Quadratic Bezier: B(0.5) = 0.5*C + 0.25*(A+B)  =>  C = 2*desired - 0.5*(A+B)
   return {
     x: 2 * desired.x - 0.5 * (a.x + b.x),
