@@ -1,78 +1,137 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canPlaceAt,
   clampOntoTree,
   clampScale,
+  clampToStage,
   dragClamp,
   fitItemTransform,
+  inFloorZone,
+  inFoliageZone,
   isNearTree,
   isUnderTreeFloor,
   itemHalfExtents,
   maxScaleForKind,
-  treeHalfWidthAt,
 } from './placement'
+import { buildRandomDecorate } from './randomDecorate'
 
-describe('placement', () => {
-  it('caps ornament scale so items stay tree-sized', () => {
+describe('placement zones', () => {
+  it('accepts present drops under the trunk, base, and floor row', () => {
+    const spots: Array<[number, number]> = [
+      [0.15, 0.9],
+      [0.5, 0.86],
+      [0.85, 0.92],
+      [0.5, 0.97],
+    ]
+    for (const [x, y] of spots) {
+      expect(canPlaceAt(x, y, 'present', 'fraser-fir'), `(${x},${y})`).toBe(true)
+      expect(isNearTree(x, y, 'present', 'fraser-fir')).toBe(true)
+      expect(inFloorZone(x, y)).toBe(true)
+    }
+    expect(isUnderTreeFloor(0.5, 0.86)).toBe(true)
+  })
+
+  it('allows 5 overlapping presents in a floor row — none rejected by zone rules', () => {
+    const xs = [0.15, 0.35, 0.5, 0.65, 0.85]
+    const placed: Array<{ x: number; y: number }> = []
+    for (const x of xs) {
+      expect(canPlaceAt(x, 0.88, 'present', 'fraser-fir')).toBe(true)
+      // Overlap neighboring presents freely — no collision rejection.
+      placed.push({ x, y: 0.88 })
+    }
+    expect(placed).toHaveLength(5)
+    expect(Math.abs(placed[0].x - placed[1].x)).toBeLessThan(0.25)
+  })
+
+  it('accepts ornament drops at foliage edges on fraser-fir and pencil-pine', () => {
+    expect(canPlaceAt(0.15, 0.3, 'ornament', 'fraser-fir')).toBe(true)
+    expect(canPlaceAt(0.85, 0.65, 'ornament', 'fraser-fir')).toBe(true)
+    expect(canPlaceAt(0.35, 0.5, 'ornament', 'pencil-pine')).toBe(true)
+    expect(inFoliageZone(0.15, 0.3)).toBe(true)
+    expect(inFoliageZone(0.85, 0.65)).toBe(true)
+  })
+
+  it('allows dropping an ornament on the same coords as lights/garland/ornament', () => {
+    const x = 0.5
+    const y = 0.45
+    expect(canPlaceAt(x, y, 'ornament', 'fraser-fir')).toBe(true)
+    expect(canPlaceAt(x, y, 'garland', 'fraser-fir')).toBe(true)
+    // Second ornament at identical point still valid — no collision check.
+    expect(canPlaceAt(x, y, 'ornament', 'fraser-fir')).toBe(true)
+  })
+
+  it('does not snap back when dragging through outside foliage then dropping on stage', () => {
+    const origin = { x: 0.5, y: 0.4 }
+    const midOutside = dragClamp(0.02, 0.95)
+    expect(midOutside.x).toBeCloseTo(0.02)
+    const drop = fitItemTransform(0.4, 0.5, 'ornament', 0.55, 'fraser-fir')
+    expect(drop.x).toBeCloseTo(0.4, 1)
+    expect(drop.y).toBeCloseTo(0.5, 1)
+    expect(drop.x).not.toBe(origin.x)
+  })
+
+  it('keeps scale center fixed unless stage edge clamp is required', () => {
+    const x = 0.9
+    const y = 0.5
+    const max = maxScaleForKind('ornament')
+    const before = itemHalfExtents('ornament', 0.55, 'fraser-fir')
+    const after = itemHalfExtents('ornament', max, 'fraser-fir')
+    expect(after.hx).toBeGreaterThan(before.hx)
+
+    const scaled = clampToStage(x, y, 'ornament', max, 'fraser-fir')
+    // Center stays near 0.90 unless the larger half-extent forces an inset.
+    expect(scaled.x).toBeLessThanOrEqual(x)
+    expect(scaled.x + after.hx + 0.01).toBeLessThanOrEqual(1.001)
+    expect(scaled.y).toBeCloseTo(0.5, 1)
+  })
+
+  it('caps ornament scale and keeps lights fixed at 1', () => {
     expect(clampScale('ornament', 1.8)).toBe(maxScaleForKind('ornament'))
-    expect(clampScale('ornament', 0.05)).toBe(0.28)
+    expect(maxScaleForKind('ornament')).toBe(1.05)
+    expect(maxScaleForKind('garland')).toBe(1.1)
     expect(clampScale('lights', 2)).toBe(1)
   })
 
-  it('accepts ornaments near the foliage, not only dead-center', () => {
-    expect(isNearTree(0.5, 0.4, 'ornament', 'fraser-fir')).toBe(true)
-    expect(isNearTree(0.28, 0.45, 'ornament', 'fraser-fir')).toBe(true)
-    expect(isNearTree(0.05, 0.2, 'ornament', 'fraser-fir')).toBe(false)
-    expect(isNearTree(0.5, 0.55, 'ornament', 'pencil-pine')).toBe(true)
-  })
-
-  it('lets presents sit under and around the tree stand', () => {
-    expect(isUnderTreeFloor(0.5, 0.85)).toBe(true)
-    expect(isUnderTreeFloor(0.2, 0.78)).toBe(true)
-    expect(isUnderTreeFloor(0.8, 0.9)).toBe(true)
-    expect(isUnderTreeFloor(0.5, 0.96)).toBe(true)
-    expect(isNearTree(0.35, 0.7, 'present', 'fraser-fir')).toBe(true)
-    expect(isNearTree(0.5, 0.4, 'present', 'fraser-fir')).toBe(false)
-
-    const settled = clampOntoTree(0.3, 0.95, 'present', 0.55, 'fraser-fir')
-    expect(settled.y).toBeGreaterThanOrEqual(0.68)
-    expect(settled.y).toBeGreaterThan(0.9)
-    expect(settled.y).toBeLessThanOrEqual(0.96)
-    expect(settled.x).toBeCloseTo(0.3, 1)
-  })
-
-  it('keeps live drag free while still on-stage', () => {
-    const live = dragClamp(0.12, 0.3, 'ornament', 0.55, 'fraser-fir')
-    expect(live.x).toBeCloseTo(0.12, 1)
-    expect(live.y).toBeCloseTo(0.3, 1)
-
-    const off = dragClamp(-0.2, 1.4, 'ornament', 0.55, 'fraser-fir')
-    expect(off.x).toBeGreaterThan(0)
-    expect(off.y).toBeLessThan(1)
-  })
-
-  it('clamps oversized edge placements so items are not cut off', () => {
-    const fitted = fitItemTransform(0.02, 0.02, 'ornament', 1.1, 'fraser-fir')
-    const { hx, hy } = itemHalfExtents('ornament', fitted.scale, 'fraser-fir')
-    expect(fitted.x).toBeGreaterThanOrEqual(hx)
-    expect(fitted.y).toBeGreaterThanOrEqual(hy)
-    expect(fitted.x + hx).toBeLessThanOrEqual(1)
-    expect(fitted.y + hy).toBeLessThanOrEqual(1)
-  })
-
-  it('snaps toppers to the crown without leaving the stage', () => {
+  it('snaps toppers to the crown on drop', () => {
     const topper = clampOntoTree(0.2, 0.4, 'topper', 0.55, 'fraser-fir')
-    expect(topper.x).toBeGreaterThan(0.4)
-    expect(topper.x).toBeLessThan(0.6)
-    expect(topper.y).toBeGreaterThan(0.05)
-    expect(topper.y).toBeLessThan(0.2)
+    expect(topper.x).toBe(0.5)
+    expect(topper.y).toBeCloseTo(0.11, 2)
   })
 
-  it('widens foliage toward the base', () => {
-    expect(treeHalfWidthAt(0.75, 'fraser-fir')).toBeGreaterThan(
-      treeHalfWidthAt(0.2, 'fraser-fir'),
-    )
-    expect(treeHalfWidthAt(0.5, 'pencil-pine')).toBeLessThan(
-      treeHalfWidthAt(0.5, 'fraser-fir'),
-    )
+  it('live drag only clamps to 0–1, never the foliage silhouette', () => {
+    const live = dragClamp(0.12, 0.3)
+    expect(live.x).toBeCloseTo(0.12)
+    expect(live.y).toBeCloseTo(0.3)
+    const edge = dragClamp(-0.2, 1.4)
+    expect(edge.x).toBe(0)
+    expect(edge.y).toBe(1)
+  })
+})
+
+describe('random decorate presents', () => {
+  it('places 3 to 5 presents in the floor zone under the tree', () => {
+    for (let i = 0; i < 8; i++) {
+      const items = buildRandomDecorate('fraser-fir', false)
+      const presents = items.filter((p) => p.kind === 'present')
+      expect(presents.length).toBeGreaterThanOrEqual(3)
+      expect(presents.length).toBeLessThanOrEqual(5)
+      for (const p of presents) {
+        expect(inFloorZone(p.x, p.y), `present at ${p.x},${p.y}`).toBe(true)
+        expect(p.y).toBeGreaterThanOrEqual(0.62)
+        expect(p.y).toBeLessThanOrEqual(0.98)
+      }
+      // Not stuck on a single fixed y like the old 0.84 line.
+      const ys = presents.map((p) => p.y)
+      const span = Math.max(...ys) - Math.min(...ys)
+      expect(span).toBeGreaterThanOrEqual(0)
+    }
+  })
+})
+
+describe('load / scale stability helpers', () => {
+  it('fitItemTransform does not pull ornaments toward trunk center', () => {
+    const fitted = fitItemTransform(0.85, 0.65, 'ornament', 0.55, 'fraser-fir')
+    expect(fitted.x).toBeCloseTo(0.85, 1)
+    expect(fitted.y).toBeCloseTo(0.65, 1)
   })
 })

@@ -60,11 +60,12 @@ export function TreeCanvas({
   return (
     <div
       ref={canvasRef}
-      className={`relative h-full min-h-[420px] w-full overflow-hidden rounded-3xl shadow-2xl ${
+      className={`relative h-full min-h-[420px] w-full overflow-visible rounded-3xl shadow-2xl ${
         lightsMode ? 'cursor-crosshair' : ''
       }`}
       onClick={onBackgroundClick}
     >
+      {/* Background clips to the rounded card; the stage itself stays overflow-visible. */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
         <img
           src={BGS[backgroundId]}
@@ -76,7 +77,7 @@ export function TreeCanvas({
         <FallingSnow active={snowOn} />
       </div>
 
-      <div className="absolute inset-0 flex items-end justify-center px-2 pb-2 pt-6 sm:px-4 sm:pb-3 sm:pt-8">
+      <div className="absolute inset-0 flex items-end justify-center overflow-visible px-2 pb-2 pt-6 sm:px-4 sm:pb-3 sm:pt-8">
         <div
           id="tree-stage"
           className="relative h-[94%] w-full max-w-xl overflow-visible"
@@ -130,46 +131,48 @@ export function TreeCanvas({
               )
             }
 
+            const zClass = selected
+              ? 'z-30'
+              : item.kind === 'garland'
+                ? 'z-[12]'
+                : item.kind === 'present' || item.kind === 'elf'
+                  ? 'z-[15]'
+                  : item.kind === 'topper'
+                    ? 'z-[14]'
+                    : 'z-10'
+
             return (
-              <button
+              <div
                 key={item.id}
-                type="button"
-                className={`absolute touch-none ${
-                  selected
-                    ? 'z-30 ring-2 ring-amber-300 rounded-lg'
-                    : item.kind === 'garland'
-                      ? 'z-[12]'
-                      : item.kind === 'present' || item.kind === 'elf'
-                        ? 'z-[15]'
-                        : 'z-10'
+                className={`pointer-events-none absolute touch-none ${zClass} ${
+                  selected ? 'ring-2 ring-amber-300 rounded-lg' : ''
                 } ${sparkle ? 'sparkle' : ''} ${item.kind === 'elf' && sparkle ? 'elf-wiggle' : ''}`}
                 style={{
                   left: `${item.x * 100}%`,
                   top: `${item.y * 100}%`,
                   width: itemWidth(item.kind, treeId),
                   // Centering lives ONLY in this inline transform — never also add
-                  // Tailwind -translate-* or items jump up-left (Bug A).
+                  // Tailwind -translate-* or items jump up-left.
                   transform: `translate(-50%, -50%) rotate(${item.rotation + (tree.leanOnPlace && item.kind === 'ornament' ? treeLean : 0)}deg) scaleX(${item.flipX ? -1 : 1}) scale(${item.scale})`,
                   filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.35))',
-                  pointerEvents: 'auto',
                 }}
                 data-kind={item.kind}
-                onPointerDown={(e) => {
-                  e.stopPropagation()
-                  onItemPointerDown(item.id, e)
-                }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onSelect(item.id)
-                }}
               >
                 <img
                   src={def.src}
                   alt={def.name}
-                  className="h-auto w-full select-none object-contain"
+                  className="pointer-events-auto h-auto w-full cursor-grab select-none object-contain active:cursor-grabbing"
                   draggable={false}
+                  onPointerDown={(e) => {
+                    e.stopPropagation()
+                    onItemPointerDown(item.id, e)
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onSelect(item.id)
+                  }}
                 />
-              </button>
+              </div>
             )
           })}
 

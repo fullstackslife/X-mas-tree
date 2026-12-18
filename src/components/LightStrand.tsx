@@ -83,15 +83,16 @@ export function LightStrand({
             style={{
               left: `${bulb.x * 100}%`,
               top: `${bulb.y * 100}%`,
-              width: 10,
-              height: 10,
+              width: 8,
+              height: 8,
               padding: 0,
               transform: 'translate(-50%, -50%)',
               background: off ? '#6b7280' : color,
               opacity: off ? 0.35 : 0.95,
               boxShadow: off ? 'none' : `0 0 6px ${color}`,
               animationDelay: `${(i % 6) * 0.18}s`,
-              pointerEvents: 'auto',
+              // Tiny hit target only — never block drops onto the same spot.
+              pointerEvents: drafting || selected ? 'auto' : 'auto',
             }}
             aria-label="Light bulb"
             onClick={(e) => {
@@ -99,7 +100,6 @@ export function LightStrand({
               onBulbClick?.()
               onSelect?.()
             }}
-            onPointerDown={(e) => e.stopPropagation()}
           />
         )
       })}

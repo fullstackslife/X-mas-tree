@@ -199,22 +199,11 @@ export default function App() {
           setGhost(null)
           return
         }
-        const item = s.snapshot.items.find((i) => i.id === drag.itemId)
-        if (!item) return
         const pos = positionFromPointer(pointer, {
           x: drag.grabOffsetX,
           y: drag.grabOffsetY,
         })
-        if (
-          (item.kind === 'ornament' ||
-            item.kind === 'garland' ||
-            item.kind === 'present') &&
-          !s.isNearTree(pos.x, pos.y, item.kind)
-        ) {
-          s.moveItem(drag.itemId, drag.originX ?? 0.5, drag.originY ?? 0.45, true)
-          setGhost(null)
-          return
-        }
+        // Never snap back to origin — drop uses stage-edge clamp only (in the store).
         s.moveItem(drag.itemId, pos.x, pos.y, true)
       }
       setGhost(null)

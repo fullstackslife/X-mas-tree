@@ -11,7 +11,14 @@ import {
   removeAnchor,
   type StrandPoint,
 } from '../lib/lightStrand'
-import { dragClamp, fitItemTransform, isNearTree as nearTree } from '../lib/placement'
+import {
+  canPlaceAt,
+  clampScale,
+  clampToStage,
+  dragClamp,
+  fitItemTransform,
+  isNearTree as nearTree,
+} from '../lib/placement'
 import { buildRandomDecorate, computeCharlieLean } from '../lib/randomDecorate'
 import { loadSnapshot, saveSnapshot } from '../lib/storage'
 import type {
@@ -41,7 +48,8 @@ function withLean(snapshot: GameSnapshot): GameSnapshot {
   return { ...snapshot, treeLean: lean }
 }
 
-function normalizeItem(item: PlacedItem, treeId: TreeId): PlacedItem {
+function normalizeItem(item: PlacedItem, _treeId: TreeId): PlacedItem {
+  // Loading must not rewrite x/y/scale for placed decorations.
   if (item.kind === 'lights') {
     const points = migrateLegacyLightPoints(item.points)
     const cx = points.reduce((s, p) => s + p.x, 0) / points.length
@@ -56,8 +64,7 @@ function normalizeItem(item: PlacedItem, treeId: TreeId): PlacedItem {
       lightMode: item.lightMode ?? 'on',
     }
   }
-  const fitted = fitItemTransform(item.x, item.y, item.kind, item.scale, treeId)
-  return { ...item, ...fitted }
+  return item
 }
 
 /** One-shot normalize for saved scenes — never run mid-drag. */
@@ -142,7 +149,8 @@ export function useGameStore() {
       // Lights use dedicated point-to-point placement mode.
       if (def.kind === 'lights') return false
 
-      if (!isNearTree(x, y, def.kind)) {
+      // Zone check from pointer stage coords only — never from event target / overlaps.
+      if (!canPlaceAt(x, y, def.kind, snapshot.treeId)) {
         setShakePaletteId(decorationId)
         window.setTimeout(() => setShakePaletteId(null), 450)
         return false
@@ -162,15 +170,16 @@ export function useGameStore() {
         items = items.filter((i) => i.kind !== 'topper')
       }
 
-      const fitted = fitItemTransform(x, y, def.kind, def.defaultScale, snapshot.treeId)
+      const scale = clampScale(def.kind, def.defaultScale)
+      const pos = fitItemTransform(x, y, def.kind, scale, snapshot.treeId)
 
       const item: PlacedItem = {
         id: uid(),
         decorationId: def.id,
         kind: def.kind,
-        x: fitted.x,
-        y: fitted.y,
-        scale: fitted.scale,
+        x: pos.x,
+        y: pos.y,
+        scale: pos.scale,
         rotation: 0,
         flipX: false,
         sparkleUntil: Date.now() + 700,
@@ -182,7 +191,7 @@ export function useGameStore() {
       playPlacementSound(def.kind)
       return true
     },
-    [commit, isNearTree, snapshot],
+    [commit, snapshot],
   )
 
   const addLightStrand = useCallback(
@@ -217,10 +226,19 @@ export function useGameStore() {
         if (item.id !== id) return item
         if (item.kind === 'lights') return item
         if (!record) {
-          const live = dragClamp(x, y, item.kind, item.scale, snapshot.treeId)
+          // Free drag — pointer only, no silhouette / fit reclamp.
+          const live = dragClamp(x, y)
           return { ...item, x: live.x, y: live.y }
         }
-        const fitted = fitItemTransform(x, y, item.kind, item.scale, snapshot.treeId)
+        // Drop: one gentle stage-edge clamp (topper/lights special-cased inside).
+        const fitted = fitItemTransform(
+          x,
+          y,
+          item.kind,
+          item.scale,
+          snapshot.treeId,
+          item.rotation,
+        )
         return { ...item, x: fitted.x, y: fitted.y, scale: fitted.scale }
       })
       if (record) commit({ ...snapshot, items })
@@ -283,14 +301,17 @@ export function useGameStore() {
           const c = centroid(points)
           return { ...merged, points, x: c.x, y: c.y, scale: 1 }
         }
-        const fitted = fitItemTransform(
+        // Bigger/Smaller keeps the center fixed; only stage-edge clamp if it would clip.
+        const nextScale = clampScale(merged.kind, merged.scale)
+        const pos = clampToStage(
           merged.x,
           merged.y,
           merged.kind,
-          merged.scale,
+          nextScale,
           snapshot.treeId,
+          merged.rotation,
         )
-        return { ...merged, ...fitted }
+        return { ...merged, scale: nextScale, x: pos.x, y: pos.y }
       })
       commit({ ...snapshot, items })
     },

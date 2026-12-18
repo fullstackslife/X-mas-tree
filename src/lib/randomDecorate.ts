@@ -1,7 +1,7 @@
 import { DECORATIONS } from '../data/decorations'
 import type { LightStyle, PlacedItem, TreeId } from '../types'
 import { getTree } from '../data/trees'
-import { fitItemTransform, treeHalfWidthAt } from './placement'
+import { clampScale, clampToStage, treeHalfWidthAt } from './placement'
 
 function uid() {
   return `item-${Math.random().toString(36).slice(2, 10)}`
@@ -13,11 +13,11 @@ function pick<T>(arr: T[]): T {
 
 function pointInTree(treeId: TreeId, i: number, total: number) {
   const t = (i + 1) / (total + 1)
-  const y = 0.18 + t * 0.58
+  const y = 0.18 + t * 0.55
   const half = treeHalfWidthAt(y, treeId)
-  const spread = Math.max(0.04, half * 0.7)
+  const spread = Math.max(0.06, half * 0.85)
   const x = 0.5 + (Math.random() - 0.5) * 2 * spread
-  return { x, y }
+  return { x: Math.min(0.9, Math.max(0.1, x)), y }
 }
 
 function randomLightPoints(treeId: TreeId, count: number) {
@@ -27,7 +27,6 @@ function randomLightPoints(treeId: TreeId, count: number) {
     const t = count === 1 ? 0.5 : i / (count - 1)
     const y = 0.16 + t * (narrow ? 0.58 : 0.56)
     const half = treeHalfWidthAt(y, treeId) * (narrow ? 0.55 : 0.78)
-    // Zigzag: alternate sides, with a little jitter.
     const side = i % 2 === 0 ? -1 : 1
     const x = 0.5 + side * half * (0.65 + Math.random() * 0.3)
     points.push({ x, y })
@@ -36,7 +35,7 @@ function randomLightPoints(treeId: TreeId, count: number) {
 }
 
 function makeLightStrand(treeId: TreeId, decorationId: string, style: LightStyle): PlacedItem {
-  const count = 4 + Math.floor(Math.random() * 3) // 4–6
+  const count = 4 + Math.floor(Math.random() * 3)
   const points = randomLightPoints(treeId, count)
   const cx = points.reduce((s, p) => s + p.x, 0) / points.length
   const cy = points.reduce((s, p) => s + p.y, 0) / points.length
@@ -55,6 +54,21 @@ function makeLightStrand(treeId: TreeId, decorationId: string, style: LightStyle
   }
 }
 
+function placeKind(
+  kind: PlacedItem['kind'],
+  x: number,
+  y: number,
+  scale: number,
+  treeId: TreeId,
+  rotation = 0,
+) {
+  const s = clampScale(kind, scale)
+  if (kind === 'topper') return { x: 0.5, y: 0.11, scale: s }
+  if (kind === 'lights') return { x: 0.5, y: 0.48, scale: 1 }
+  const pos = clampToStage(x, y, kind, s, treeId, rotation)
+  return { ...pos, scale: s }
+}
+
 export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedItem[] {
   const tree = getTree(treeId)
   const ornaments = DECORATIONS.filter((d) => d.kind === 'ornament')
@@ -71,10 +85,10 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   for (let i = 0; i < maxOrn; i++) {
     const d = pick(ornaments)
     const p = pointInTree(treeId, i, maxOrn)
-    const fitted = fitItemTransform(
+    const fitted = placeKind(
+      'ornament',
       p.x,
       p.y,
-      'ornament',
       d.defaultScale * (0.85 + Math.random() * 0.25),
       treeId,
     )
@@ -91,26 +105,19 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
     })
   }
 
-  // Point-to-point light strands (Charlie Brown allowed — comically heavy sags are fine).
   if (lights.length > 0) {
     const strandCount =
-      treeId === 'charlie-brown'
-        ? 1
-        : surprise
-          ? 2 + Math.floor(Math.random() * 2)
-          : 2
+      treeId === 'charlie-brown' ? 1 : surprise ? 2 + Math.floor(Math.random() * 2) : 2
     for (let s = 0; s < strandCount; s++) {
       const light = pick(lights)
-      items.push(
-        makeLightStrand(treeId, light.id, light.lightStyle ?? 'warm-white'),
-      )
+      items.push(makeLightStrand(treeId, light.id, light.lightStyle ?? 'warm-white'))
     }
   }
 
   if (treeId !== 'charlie-brown') {
     if (surprise || Math.random() > 0.35) {
       const g = pick(garlands)
-      const gFit = fitItemTransform(0.5, 0.42 + Math.random() * 0.2, 'garland', g.defaultScale, treeId)
+      const gFit = placeKind('garland', 0.5, 0.42 + Math.random() * 0.2, g.defaultScale, treeId)
       items.push({
         id: uid(),
         decorationId: g.id,
@@ -124,7 +131,7 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
     }
 
     const topper = pick(toppers)
-    const tFit = fitItemTransform(0.5, 0.11, 'topper', topper.defaultScale, treeId)
+    const tFit = placeKind('topper', 0.5, 0.11, topper.defaultScale, treeId)
     items.push({
       id: uid(),
       decorationId: topper.id,
@@ -137,13 +144,19 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
     })
   }
 
-  const presentCount = surprise ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 3)
+  // 3–5 presents in the floor / under-tree zone (not a single y=0.84 line).
+  const presentCount = surprise
+    ? 3 + Math.floor(Math.random() * 3)
+    : 3 + Math.floor(Math.random() * 3)
+  const presentXs = [0.15, 0.35, 0.5, 0.65, 0.85]
   for (let i = 0; i < presentCount; i++) {
     const p = pick(presents)
-    const pFit = fitItemTransform(
-      0.22 + Math.random() * 0.56,
-      0.78 + Math.random() * 0.12,
+    const x = presentXs[i % presentXs.length] + (Math.random() - 0.5) * 0.06
+    const y = 0.72 + Math.random() * 0.2
+    const pFit = placeKind(
       'present',
+      x,
+      y,
       p.defaultScale * (0.85 + Math.random() * 0.2),
       treeId,
     )
@@ -162,13 +175,13 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   if (elves.length > 0 && (surprise || Math.random() > 0.4)) {
     const elf = pick(elves)
     const elfSpots = [
-      { x: 0.16, y: 0.26 },
-      { x: 0.84, y: 0.28 },
-      { x: 0.24, y: 0.68 },
-      { x: 0.76, y: 0.66 },
+      { x: 0.12, y: 0.78 },
+      { x: 0.88, y: 0.8 },
+      { x: 0.2, y: 0.7 },
+      { x: 0.8, y: 0.72 },
     ]
     const spot = pick(elfSpots)
-    const eFit = fitItemTransform(spot.x, spot.y, 'elf', elf.defaultScale, treeId)
+    const eFit = placeKind('elf', spot.x, spot.y, elf.defaultScale, treeId)
     items.push({
       id: uid(),
       decorationId: elf.id,
