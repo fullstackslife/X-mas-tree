@@ -11,28 +11,28 @@ export const TREES: TreeDef[] = [
     name: 'Classic Fraser Fir',
     description: 'Full, dark green, and wonderfully traditional.',
     src: fraser,
-    hitPad: 0.06,
+    hitPad: 0.12,
   },
   {
     id: 'snowy-flocked',
     name: 'Snowy Flocked Pine',
     description: 'Soft white snow dusting on every branch.',
     src: snowy,
-    hitPad: 0.06,
+    hitPad: 0.12,
   },
   {
     id: 'pencil-pine',
     name: 'Slim Pencil Pine',
     description: 'Tall and narrow, perfect for small spaces.',
     src: pencil,
-    hitPad: 0.04,
+    hitPad: 0.1,
   },
   {
     id: 'pink-tinsel',
     name: 'Pink Tinsel Tree',
     description: 'Retro and shiny in festive pink.',
     src: pink,
-    hitPad: 0.06,
+    hitPad: 0.12,
   },
   {
     id: 'charlie-brown',
@@ -41,7 +41,7 @@ export const TREES: TreeDef[] = [
     src: charlie,
     maxOrnaments: 1,
     leanOnPlace: true,
-    hitPad: 0.08,
+    hitPad: 0.14,
   },
 ]
 

@@ -3,13 +3,22 @@ import { DECORATIONS, getDecoration } from '../data/decorations'
 import { getTree } from '../data/trees'
 import { playPlacementSound, setSoundOn as setAudioOn } from '../lib/audio'
 import { createHistory, pushHistory, redoHistory, undoHistory } from '../lib/history'
-import { fitItemTransform, isNearTree as nearTree } from '../lib/placement'
+import {
+  clampPointToStage,
+  insertAnchorNear,
+  migrateLegacyLightPoints,
+  moveAnchor,
+  removeAnchor,
+  type StrandPoint,
+} from '../lib/lightStrand'
+import { dragClamp, fitItemTransform, isNearTree as nearTree } from '../lib/placement'
 import { buildRandomDecorate, computeCharlieLean } from '../lib/randomDecorate'
 import { loadSnapshot, saveSnapshot } from '../lib/storage'
 import type {
   BackgroundId,
   GameSnapshot,
   LightMode,
+  LightStyle,
   PlacedItem,
   TreeId,
 } from '../types'
@@ -28,18 +37,45 @@ const DEFAULT: GameSnapshot = {
 
 function withLean(snapshot: GameSnapshot): GameSnapshot {
   const tree = getTree(snapshot.treeId)
-  const items = snapshot.items.map((item) => {
-    const fitted = fitItemTransform(item.x, item.y, item.kind, item.scale, snapshot.treeId)
-    return { ...item, ...fitted }
-  })
-  const lean = tree.leanOnPlace ? computeCharlieLean(items) : 0
-  return { ...snapshot, items, treeLean: lean }
+  const lean = tree.leanOnPlace ? computeCharlieLean(snapshot.items) : 0
+  return { ...snapshot, treeLean: lean }
+}
+
+function normalizeItem(item: PlacedItem, treeId: TreeId): PlacedItem {
+  if (item.kind === 'lights') {
+    const points = migrateLegacyLightPoints(item.points)
+    const cx = points.reduce((s, p) => s + p.x, 0) / points.length
+    const cy = points.reduce((s, p) => s + p.y, 0) / points.length
+    return {
+      ...item,
+      points,
+      x: cx,
+      y: cy,
+      scale: 1,
+      lightStyle: item.lightStyle ?? getDecoration(item.decorationId)?.lightStyle ?? 'warm-white',
+      lightMode: item.lightMode ?? 'on',
+    }
+  }
+  const fitted = fitItemTransform(item.x, item.y, item.kind, item.scale, treeId)
+  return { ...item, ...fitted }
+}
+
+/** One-shot normalize for saved scenes — never run mid-drag. */
+function normalizeSnapshot(snapshot: GameSnapshot): GameSnapshot {
+  const items = snapshot.items.map((item) => normalizeItem(item, snapshot.treeId))
+  return withLean({ ...snapshot, items })
+}
+
+function centroid(points: StrandPoint[]) {
+  const cx = points.reduce((s, p) => s + p.x, 0) / points.length
+  const cy = points.reduce((s, p) => s + p.y, 0) / points.length
+  return { x: cx, y: cy }
 }
 
 export function useGameStore() {
   const [history, setHistory] = useState(() => {
     const loaded = loadSnapshot()
-    return createHistory(withLean(loaded ?? DEFAULT))
+    return createHistory(normalizeSnapshot(loaded ?? DEFAULT))
   })
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [soundOn, setSoundOnState] = useState(false)
@@ -103,6 +139,8 @@ export function useGameStore() {
     (decorationId: string, x: number, y: number): boolean => {
       const def = getDecoration(decorationId)
       if (!def) return false
+      // Lights use dedicated point-to-point placement mode.
+      if (def.kind === 'lights') return false
 
       if (!isNearTree(x, y, def.kind)) {
         setShakePaletteId(decorationId)
@@ -135,7 +173,6 @@ export function useGameStore() {
         scale: fitted.scale,
         rotation: 0,
         flipX: false,
-        lightMode: def.kind === 'lights' ? (def.lightStyle === 'twinkle' ? 'twinkle' : 'on') : undefined,
         sparkleUntil: Date.now() + 700,
       }
 
@@ -148,10 +185,42 @@ export function useGameStore() {
     [commit, isNearTree, snapshot],
   )
 
+  const addLightStrand = useCallback(
+    (decorationId: string, points: StrandPoint[], style: LightStyle) => {
+      if (points.length < 2) return null
+      const c = centroid(points)
+      const item: PlacedItem = {
+        id: uid(),
+        decorationId,
+        kind: 'lights',
+        x: c.x,
+        y: c.y,
+        scale: 1,
+        rotation: 0,
+        flipX: false,
+        points: points.map((p) => ({ ...p })),
+        lightStyle: style,
+        lightMode: style === 'twinkle' ? 'twinkle' : 'on',
+        sparkleUntil: Date.now() + 700,
+      }
+      commit({ ...snapshot, items: [...snapshot.items, item] })
+      setSelectedId(item.id)
+      playPlacementSound('lights')
+      return item.id
+    },
+    [commit, snapshot],
+  )
+
   const moveItem = useCallback(
     (id: string, x: number, y: number, record = false) => {
       const items = snapshot.items.map((item) => {
         if (item.id !== id) return item
+        if (item.kind === 'lights') return item
+        if (!record) {
+          const live = dragClamp(x, y, item.kind, item.scale, snapshot.treeId)
+          if (item.kind === 'topper') return { ...item, x: 0.5, y: 0.11 }
+          return { ...item, x: live.x, y: live.y }
+        }
         const fitted = fitItemTransform(x, y, item.kind, item.scale, snapshot.treeId)
         return { ...item, x: fitted.x, y: fitted.y, scale: fitted.scale }
       })
@@ -161,11 +230,60 @@ export function useGameStore() {
     [commit, replaceSilent, snapshot],
   )
 
+  const moveLightAnchor = useCallback(
+    (id: string, index: number, x: number, y: number, record = false) => {
+      const items = snapshot.items.map((item) => {
+        if (item.id !== id || item.kind !== 'lights' || !item.points) return item
+        // No clamp while dragging; gentle stage clamp only on release.
+        const moved = moveAnchor(item.points, index, { x, y }, false)
+        const points = record ? moved.map((p) => clampPointToStage(p)) : moved
+        const c = centroid(points)
+        return { ...item, points, x: c.x, y: c.y }
+      })
+      if (record) commit({ ...snapshot, items })
+      else replaceSilent({ ...snapshot, items })
+    },
+    [commit, replaceSilent, snapshot],
+  )
+
+  const insertLightPoint = useCallback(
+    (id: string, near: StrandPoint) => {
+      const items = snapshot.items.map((item) => {
+        if (item.id !== id || item.kind !== 'lights' || !item.points) return item
+        const points = insertAnchorNear(item.points, near)
+        const c = centroid(points)
+        return { ...item, points, x: c.x, y: c.y }
+      })
+      commit({ ...snapshot, items })
+    },
+    [commit, snapshot],
+  )
+
+  const removeLightPoint = useCallback(
+    (id: string, index?: number) => {
+      const items = snapshot.items.map((item) => {
+        if (item.id !== id || item.kind !== 'lights' || !item.points) return item
+        if (item.points.length <= 2) return item
+        const idx = index ?? item.points.length - 1
+        const points = removeAnchor(item.points, idx)
+        const c = centroid(points)
+        return { ...item, points, x: c.x, y: c.y }
+      })
+      commit({ ...snapshot, items })
+    },
+    [commit, snapshot],
+  )
+
   const updateItem = useCallback(
     (id: string, patch: Partial<PlacedItem>) => {
       const items = snapshot.items.map((item) => {
         if (item.id !== id) return item
         const merged = { ...item, ...patch }
+        if (merged.kind === 'lights') {
+          const points = migrateLegacyLightPoints(merged.points)
+          const c = centroid(points)
+          return { ...merged, points, x: c.x, y: c.y, scale: 1 }
+        }
         const fitted = fitItemTransform(
           merged.x,
           merged.y,
@@ -178,6 +296,29 @@ export function useGameStore() {
       commit({ ...snapshot, items })
     },
     [commit, snapshot],
+  )
+
+  const setLightStyle = useCallback(
+    (id: string, lightStyle: LightStyle) => {
+      const item = snapshot.items.find((i) => i.id === id)
+      const nextMode =
+        lightStyle === 'twinkle'
+          ? 'twinkle'
+          : item?.lightMode === 'off'
+            ? 'off'
+            : 'on'
+      updateItem(id, {
+        lightStyle,
+        decorationId:
+          lightStyle === 'warm-white'
+            ? 'lights-warm'
+            : lightStyle === 'multicolor'
+              ? 'lights-multicolor'
+              : 'lights-twinkle',
+        lightMode: nextMode,
+      })
+    },
+    [snapshot.items, updateItem],
   )
 
   const deleteItem = useCallback(
@@ -245,7 +386,6 @@ export function useGameStore() {
     const elves = DECORATIONS.filter((d) => d.kind === 'elf')
     if (elves.length === 0) return
     const pick = elves[Math.floor(Math.random() * elves.length)]
-    // Sneaky perch spots around the scene (branches, floor corners, top edges).
     const spots = [
       { x: 0.12, y: 0.22 },
       { x: 0.88, y: 0.2 },
@@ -300,8 +440,13 @@ export function useGameStore() {
     toggleSnow,
     setSoundOn,
     placeDecoration,
+    addLightStrand,
     moveItem,
+    moveLightAnchor,
+    insertLightPoint,
+    removeLightPoint,
     updateItem,
+    setLightStyle,
     deleteItem,
     clearAll,
     cycleLightMode,

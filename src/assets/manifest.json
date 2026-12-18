@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T22:04:54.780Z",
+  "generatedAt": "2026-12-18T22:51:45.434Z",
   "decorations": [
     {
       "name": "bauble-red",
@@ -172,86 +172,86 @@
     {
       "name": "topper-star",
       "file": "decorations/topper-star.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.6
     },
     {
       "name": "topper-angel",
       "file": "decorations/topper-angel.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.6
     },
     {
       "name": "topper-bow",
       "file": "decorations/topper-bow.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.6
     },
     {
       "name": "garland-gold-tinsel",
       "file": "decorations/garland-gold-tinsel.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.55
     },
     {
       "name": "garland-red-beads",
       "file": "decorations/garland-red-beads.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.55
     },
     {
       "name": "garland-popcorn",
       "file": "decorations/garland-popcorn.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.55
     },
     {
       "name": "present-red",
       "file": "decorations/present-red.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "present-green",
       "file": "decorations/present-green.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "present-blue",
       "file": "decorations/present-blue.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "present-brown",
       "file": "decorations/present-brown.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "present-gold",
       "file": "decorations/present-gold.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "present-candy",
       "file": "decorations/present-candy.png",
-      "width": 277,
-      "height": 272,
-      "defaultScale": 0.7
+      "width": 275,
+      "height": 265,
+      "defaultScale": 0.52
     },
     {
       "name": "elf-shelf-sitter",

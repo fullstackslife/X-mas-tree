@@ -1,7 +1,8 @@
 import { getDecoration } from '../data/decorations'
 import { getTree } from '../data/trees'
 import { baseWidthFraction } from '../lib/placement'
-import type { BackgroundId, PlacedItem, TreeId } from '../types'
+import type { StrandPoint } from '../lib/lightStrand'
+import type { BackgroundId, LightStyle, PlacedItem, TreeId } from '../types'
 import cozy from '../assets/backgrounds/cozy-room.png'
 import snowy from '../assets/backgrounds/snowy-window.png'
 import { FallingSnow } from './FallingSnow'
@@ -24,11 +25,14 @@ export function TreeCanvas({
   items,
   selectedId,
   ghost,
+  draftLights,
+  lightsMode,
   canvasRef,
   onSelect,
   onBackgroundClick,
+  onStageClick,
   onItemPointerDown,
-  onCycleLight,
+  onLightAnchorPointerDown,
 }: {
   treeId: TreeId
   backgroundId: BackgroundId
@@ -37,11 +41,14 @@ export function TreeCanvas({
   items: PlacedItem[]
   selectedId: string | null
   ghost: { decorationId: string; x: number; y: number } | null
+  draftLights: { style: LightStyle; points: StrandPoint[] } | null
+  lightsMode: boolean
   canvasRef: React.RefObject<HTMLDivElement | null>
   onSelect: (id: string | null) => void
   onBackgroundClick: () => void
+  onStageClick: (x: number, y: number, e: React.MouseEvent) => void
   onItemPointerDown: (id: string, e: React.PointerEvent) => void
-  onCycleLight: (id: string) => void
+  onLightAnchorPointerDown: (id: string, index: number, e: React.PointerEvent) => void
 }) {
   const tree = getTree(treeId)
 
@@ -53,10 +60,11 @@ export function TreeCanvas({
   return (
     <div
       ref={canvasRef}
-      className="relative h-full min-h-[420px] w-full overflow-hidden rounded-3xl shadow-2xl"
+      className={`relative h-full min-h-[420px] w-full overflow-hidden rounded-3xl shadow-2xl ${
+        lightsMode ? 'cursor-crosshair' : ''
+      }`}
       onClick={onBackgroundClick}
     >
-      {/* Clip only the scenic backdrop so decorations are not sliced by the card edge. */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
         <img
           src={BGS[backgroundId]}
@@ -69,7 +77,28 @@ export function TreeCanvas({
       </div>
 
       <div className="absolute inset-0 flex items-end justify-center px-3 pb-5 pt-10 sm:px-5 sm:pb-6 sm:pt-12">
-        <div id="tree-stage" className="relative h-[86%] w-full max-w-xl overflow-visible">
+        <div
+          id="tree-stage"
+          className="relative h-[86%] w-full max-w-xl overflow-visible"
+          onClick={(e) => {
+            if (!lightsMode) return
+            e.stopPropagation()
+            const el = e.currentTarget
+            const rect = el.getBoundingClientRect()
+            const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+            const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+            onStageClick(x, y, e)
+          }}
+          onDoubleClick={(e) => {
+            if (!lightsMode) return
+            e.stopPropagation()
+            const el = e.currentTarget
+            const rect = el.getBoundingClientRect()
+            const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+            const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+            onStageClick(x, y, e)
+          }}
+        >
           <img
             src={tree.src}
             alt={tree.name}
@@ -85,14 +114,18 @@ export function TreeCanvas({
             const sparkle = Boolean(item.sparkleUntil)
 
             if (item.kind === 'lights') {
+              const pts = item.points ?? []
               return (
                 <LightStrand
                   key={item.id}
-                  style={def.lightStyle ?? 'warm-white'}
+                  points={pts}
+                  style={item.lightStyle ?? def.lightStyle ?? 'warm-white'}
                   mode={item.lightMode ?? 'on'}
                   selected={selected}
-                  treeId={treeId}
-                  onClick={() => onCycleLight(item.id)}
+                  showAnchors={selected}
+                  onSelect={() => onSelect(item.id)}
+                  onBulbClick={() => onSelect(item.id)}
+                  onAnchorPointerDown={(index, e) => onLightAnchorPointerDown(item.id, index, e)}
                 />
               )
             }
@@ -102,16 +135,23 @@ export function TreeCanvas({
                 key={item.id}
                 type="button"
                 className={`absolute touch-none ${
-                  selected ? 'z-20 ring-2 ring-amber-300 rounded-lg' : 'z-10'
+                  selected
+                    ? 'z-30 ring-2 ring-amber-300 rounded-lg'
+                    : item.kind === 'garland'
+                      ? 'z-[12]'
+                      : item.kind === 'present' || item.kind === 'elf'
+                        ? 'z-[15]'
+                        : 'z-10'
                 } ${sparkle ? 'sparkle' : ''} ${item.kind === 'elf' && sparkle ? 'elf-wiggle' : ''}`}
                 style={{
                   left: `${item.x * 100}%`,
                   top: `${item.y * 100}%`,
                   width: itemWidth(item.kind, treeId),
-                  // Keep centering in the inline transform only — Tailwind translate
-                  // utilities use a separate property and would double-offset items.
+                  // Centering lives ONLY in this inline transform — never also add
+                  // Tailwind -translate-* or items jump up-left (Bug A).
                   transform: `translate(-50%, -50%) rotate(${item.rotation + (tree.leanOnPlace && item.kind === 'ornament' ? treeLean : 0)}deg) scaleX(${item.flipX ? -1 : 1}) scale(${item.scale})`,
                   filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.35))',
+                  pointerEvents: 'auto',
                 }}
                 data-kind={item.kind}
                 onPointerDown={(e) => {
@@ -133,7 +173,18 @@ export function TreeCanvas({
             )
           })}
 
-          {ghost && (
+          {draftLights && (
+            <LightStrand
+              points={draftLights.points}
+              style={draftLights.style}
+              mode="on"
+              selected={false}
+              drafting
+              showAnchors
+            />
+          )}
+
+          {ghost && ghost.decorationId && (
             <Ghost decorationId={ghost.decorationId} x={ghost.x} y={ghost.y} treeId={treeId} />
           )}
         </div>
@@ -154,15 +205,7 @@ function Ghost({
   treeId: TreeId
 }) {
   const def = getDecoration(decorationId)
-  if (!def) return null
-  if (def.kind === 'lights') {
-    return (
-      <div
-        className="pointer-events-none absolute left-1/2 top-[16%] h-[60%] -translate-x-1/2 opacity-60"
-        style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: itemWidth('lights', treeId) }}
-      />
-    )
-  }
+  if (!def || def.kind === 'lights') return null
   return (
     <img
       src={def.src}

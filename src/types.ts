@@ -39,6 +39,11 @@ export interface DecorationDef {
   recolor?: string
 }
 
+export interface LightPoint {
+  x: number
+  y: number
+}
+
 export interface PlacedItem {
   id: string
   decorationId: string
@@ -49,6 +54,10 @@ export interface PlacedItem {
   rotation: number
   flipX: boolean
   lightMode?: LightMode
+  /** Warm / multicolor / twinkle style for light strands. */
+  lightStyle?: LightStyle
+  /** Anchor points for point-to-point light strands (normalized 0–1). */
+  points?: LightPoint[]
   sparkleUntil?: number
 }
 

@@ -224,9 +224,57 @@ async function main() {
   }
 
   fs.writeFileSync(path.join(outRoot, 'manifest.json'), JSON.stringify(manifest, null, 2))
+
+  // Labeled contact sheet so a human can verify name ↔ sprite mapping.
+  await writeContactSheet(decorations)
+
   console.log(
     `Sliced ${decorations.length} decorations, ${trees.length} trees, ${backgrounds.length} backgrounds`,
   )
+}
+
+async function writeContactSheet(decorations) {
+  const named = decorations.filter((d) => d.file?.startsWith('decorations/'))
+  const cols = 4
+  const cell = 200
+  const labelH = 32
+  const rows = Math.ceil(named.length / cols)
+  const composites = []
+
+  for (let i = 0; i < named.length; i++) {
+    const d = named[i]
+    const col = i % cols
+    const row = Math.floor(i / cols)
+    const left = col * cell
+    const top = row * (cell + labelH)
+    const imgPath = path.join(outRoot, d.file)
+    if (!fs.existsSync(imgPath)) continue
+    const img = await sharp(imgPath)
+      .resize(cell - 16, cell - 16, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer()
+    composites.push({ input: img, left: left + 8, top: top + 4 })
+    const svg = Buffer.from(
+      `<svg width="${cell}" height="${labelH}"><rect width="100%" height="100%" fill="#1a120c"/><text x="50%" y="55%" text-anchor="middle" dominant-baseline="middle" fill="#fff7e8" font-size="12" font-family="Arial,sans-serif">${d.name}</text></svg>`,
+    )
+    composites.push({ input: svg, left, top: top + cell - 2 })
+  }
+
+  const outDir = path.join(root, 'scripts/out')
+  fs.mkdirSync(outDir, { recursive: true })
+  const outFile = path.join(outDir, 'decoration-contact-sheet.png')
+  await sharp({
+    create: {
+      width: cols * cell,
+      height: rows * (cell + labelH),
+      channels: 4,
+      background: { r: 26, g: 18, b: 12, alpha: 1 },
+    },
+  })
+    .composite(composites)
+    .png()
+    .toFile(outFile)
+  console.log(`Contact sheet → ${path.relative(root, outFile)}`)
 }
 
 main().catch((err) => {

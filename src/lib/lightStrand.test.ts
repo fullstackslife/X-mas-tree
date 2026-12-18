@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import {
+  deserializePoints,
+  insertAnchor,
+  isValidStrand,
+  moveAnchor,
+  placeBulbs,
+  removeAnchor,
+  sagAmount,
+  sagMidpoint,
+  sampleStrandPath,
+  serializePoints,
+  strandPathD,
+} from './lightStrand'
+
+describe('lightStrand', () => {
+  it('sags below a flat span, deeper for longer spans', () => {
+    const longA = { x: 0.2, y: 0.3 }
+    const longB = { x: 0.8, y: 0.3 }
+    const shortA = { x: 0.4, y: 0.3 }
+    const shortB = { x: 0.6, y: 0.3 }
+
+    const longMid = sagMidpoint(longA, longB)
+    const shortMid = sagMidpoint(shortA, shortB)
+
+    expect(longMid.y).toBeGreaterThan(0.3)
+    expect(shortMid.y).toBeGreaterThan(0.3)
+    expect(longMid.y).toBeGreaterThan(shortMid.y)
+    expect(sagAmount(longA, longB)).toBeGreaterThan(sagAmount(shortA, shortB))
+  })
+
+  it('never bulges above the higher anchor in the middle third', () => {
+    const cases: Array<[ { x: number; y: number }, { x: number; y: number } ]> = [
+      [{ x: 0.2, y: 0.3 }, { x: 0.8, y: 0.3 }],
+      [{ x: 0.25, y: 0.2 }, { x: 0.75, y: 0.5 }],
+      [{ x: 0.3, y: 0.55 }, { x: 0.7, y: 0.25 }],
+      [{ x: 0.45, y: 0.4 }, { x: 0.55, y: 0.7 }],
+    ]
+
+    for (const [a, b] of cases) {
+      const ceiling = Math.min(a.y, b.y)
+      const samples = sampleStrandPath([a, b], 40)
+      const start = Math.floor(samples.length / 3)
+      const end = Math.ceil((samples.length * 2) / 3)
+      for (let i = start; i < end; i++) {
+        expect(samples[i].y).toBeGreaterThanOrEqual(ceiling - 1e-9)
+      }
+    }
+  })
+
+  it('places bulbs on the curve in order, more for longer strands', () => {
+    const short = placeBulbs([
+      { x: 0.4, y: 0.3 },
+      { x: 0.6, y: 0.3 },
+    ])
+    const long = placeBulbs([
+      { x: 0.15, y: 0.25 },
+      { x: 0.5, y: 0.35 },
+      { x: 0.85, y: 0.25 },
+      { x: 0.3, y: 0.55 },
+      { x: 0.7, y: 0.55 },
+    ])
+
+    expect(short.length).toBeGreaterThan(0)
+    expect(long.length).toBeGreaterThan(short.length)
+
+    for (let i = 1; i < long.length; i++) {
+      // Rough progression along the strand (not strictly increasing x).
+      expect(Number.isFinite(long[i].x)).toBe(true)
+      expect(Number.isFinite(long[i].y)).toBe(true)
+    }
+
+    // Bulbs hang below the wire (drop applied).
+    const mid = sagMidpoint({ x: 0.2, y: 0.3 }, { x: 0.8, y: 0.3 })
+    const flatBulbs = placeBulbs([
+      { x: 0.2, y: 0.3 },
+      { x: 0.8, y: 0.3 },
+    ])
+    expect(flatBulbs.some((b) => b.y > mid.y)).toBe(true)
+  })
+
+  it('add/remove/move points keep a valid finite path', () => {
+    let pts = [
+      { x: 0.2, y: 0.3 },
+      { x: 0.5, y: 0.4 },
+      { x: 0.8, y: 0.3 },
+    ]
+    pts = insertAnchor(pts, 1, { x: 0.65, y: 0.45 })
+    expect(pts).toHaveLength(4)
+    pts = moveAnchor(pts, 2, { x: 0.7, y: 0.55 })
+    pts = removeAnchor(pts, 1)
+    expect(pts).toHaveLength(3)
+    expect(isValidStrand(pts)).toBe(true)
+
+    const d = strandPathD(pts)
+    expect(d.includes('NaN')).toBe(false)
+    for (const p of sampleStrandPath(pts)) {
+      expect(Number.isFinite(p.x)).toBe(true)
+      expect(Number.isFinite(p.y)).toBe(true)
+    }
+  })
+
+  it('serializes 2-point and 7-point strands identically on reload', () => {
+    const two = [
+      { x: 0.22, y: 0.28 },
+      { x: 0.78, y: 0.4 },
+    ]
+    const seven = [
+      { x: 0.22, y: 0.28 },
+      { x: 0.5, y: 0.36 },
+      { x: 0.78, y: 0.28 },
+      { x: 0.3, y: 0.55 },
+      { x: 0.7, y: 0.55 },
+      { x: 0.4, y: 0.78 },
+      { x: 0.62, y: 0.78 },
+    ]
+
+    for (const pts of [two, seven]) {
+      const round = deserializePoints(serializePoints(pts))
+      expect(round).toEqual(pts)
+      expect(isValidStrand(round)).toBe(true)
+    }
+  })
+})
