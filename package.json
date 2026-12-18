@@ -8,9 +8,10 @@
     "build": "tsc -b && vite build && cp dist/index.html dist/404.html",
     "lint": "oxlint src",
     "typecheck": "tsc -b --pretty false",
-    "test": "vitest run",
+    "test": "vitest run && npm run check:tree-alpha",
     "preview": "vite preview",
-    "slice-assets": "node scripts/slice-assets.mjs"
+    "slice-assets": "node scripts/slice-assets.mjs",
+    "check:tree-alpha": "node scripts/check-tree-alpha.mjs"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",

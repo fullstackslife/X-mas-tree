@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T22:51:45.434Z",
+  "generatedAt": "2026-12-18T23:02:30.693Z",
   "decorations": [
     {
       "name": "bauble-red",
@@ -300,8 +300,8 @@
     {
       "name": "snowy-flocked",
       "file": "trees/snowy-flocked.png",
-      "width": 559,
-      "height": 932,
+      "width": 596,
+      "height": 1125,
       "defaultScale": 1
     },
     {
@@ -314,8 +314,8 @@
     {
       "name": "pink-tinsel",
       "file": "trees/pink-tinsel.png",
-      "width": 553,
-      "height": 1044,
+      "width": 487,
+      "height": 1086,
       "defaultScale": 1
     },
     {

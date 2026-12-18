@@ -44,3 +44,7 @@ Sliced via `scripts/slice-assets.mjs` into `src/assets/` + `manifest.json`.
 | **Total** | **160.81** |
 
 Under budget (10,000). Nothing remaining to generate.
+
+### Tree alpha fix (2026-12-18)
+
+Snowy Flocked + Pink Tinsel regenerated on solid magenta `#FF00FF` chroma key. `slice-assets.mjs` now uses per-tree keying (chroma vs white) + interior hole fill. `scripts/check-tree-alpha.mjs` gates CI.
