@@ -7,7 +7,13 @@ export type TreeId =
 
 export type BackgroundId = 'cozy-room' | 'snowy-window'
 
-export type DecorationKind = 'ornament' | 'lights' | 'garland' | 'topper' | 'present'
+export type DecorationKind =
+  | 'ornament'
+  | 'lights'
+  | 'garland'
+  | 'topper'
+  | 'present'
+  | 'elf'
 
 export type LightMode = 'on' | 'twinkle' | 'off'
 

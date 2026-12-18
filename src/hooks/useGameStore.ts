@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getDecoration } from '../data/decorations'
+import { DECORATIONS, getDecoration } from '../data/decorations'
 import { getTree } from '../data/trees'
 import { playPlacementSound, setSoundOn as setAudioOn } from '../lib/audio'
 import { createHistory, pushHistory, redoHistory, undoHistory } from '../lib/history'
@@ -89,6 +89,8 @@ export function useGameStore() {
 
   const isNearTree = useCallback(
     (x: number, y: number, kind: string) => {
+      // Elves can perch anywhere in the scene (classic shelf mischief).
+      if (kind === 'elf') return x >= 0.02 && x <= 0.98 && y >= 0.05 && y <= 0.96
       if (kind === 'present') return y > 0.72 && x > 0.1 && x < 0.9
       const tree = getTree(snapshot.treeId)
       const pad = tree.hitPad ?? 0.12
@@ -137,6 +139,11 @@ export function useGameStore() {
         y = Math.max(0.78, Math.min(0.94, y))
       }
 
+      if (def.kind === 'elf') {
+        x = Math.min(0.95, Math.max(0.05, x))
+        y = Math.min(0.94, Math.max(0.08, y))
+      }
+
       const item: PlacedItem = {
         id: uid(),
         decorationId: def.id,
@@ -166,6 +173,13 @@ export function useGameStore() {
         if (item.kind === 'topper') return { ...item, x: 0.5, y: 0.08 }
         if (item.kind === 'present') return { ...item, x, y: Math.max(0.78, Math.min(0.94, y)) }
         if (item.kind === 'lights') return { ...item, x: 0.5, y: 0.48 }
+        if (item.kind === 'elf') {
+          return {
+            ...item,
+            x: Math.min(0.95, Math.max(0.05, x)),
+            y: Math.min(0.94, Math.max(0.08, y)),
+          }
+        }
         return { ...item, x, y }
       })
       if (record) commit({ ...snapshot, items })
@@ -240,9 +254,42 @@ export function useGameStore() {
     const items = buildRandomDecorate(treeId, true)
     commit({ treeId, backgroundId, snowOn: true, items, treeLean: 0 })
     setSelectedId(null)
-    playPlacementSound('bell-jingle' as never)
     playPlacementSound('ornament')
   }, [commit])
+
+  const hideTheElf = useCallback(() => {
+    const elves = DECORATIONS.filter((d) => d.kind === 'elf')
+    if (elves.length === 0) return
+    const pick = elves[Math.floor(Math.random() * elves.length)]
+    // Sneaky perch spots around the scene (branches, floor corners, top edges).
+    const spots = [
+      { x: 0.12, y: 0.22 },
+      { x: 0.88, y: 0.2 },
+      { x: 0.18, y: 0.55 },
+      { x: 0.82, y: 0.52 },
+      { x: 0.28, y: 0.78 },
+      { x: 0.72, y: 0.8 },
+      { x: 0.5, y: 0.14 },
+      { x: 0.62, y: 0.36 },
+    ]
+    const spot = spots[Math.floor(Math.random() * spots.length)]
+    const items = snapshot.items.filter((i) => i.kind !== 'elf')
+    const item: PlacedItem = {
+      id: uid(),
+      decorationId: pick.id,
+      kind: 'elf',
+      x: spot.x,
+      y: spot.y,
+      scale: pick.defaultScale * (0.9 + Math.random() * 0.2),
+      rotation: (Math.random() - 0.5) * 16,
+      flipX: Math.random() > 0.5,
+      sparkleUntil: Date.now() + 900,
+    }
+    items.push(item)
+    commit({ ...snapshot, items })
+    setSelectedId(item.id)
+    playPlacementSound('elf')
+  }, [commit, snapshot])
 
   const selected = useMemo(
     () => snapshot.items.find((i) => i.id === selectedId) ?? null,
@@ -271,6 +318,7 @@ export function useGameStore() {
     redo,
     randomDecorate,
     surpriseMe,
+    hideTheElf,
     setSelectedId,
     isNearTree,
   }

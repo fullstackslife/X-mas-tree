@@ -9,6 +9,7 @@ const CATEGORIES: { id: DecorationKind | 'all'; label: string }[] = [
   { id: 'garland', label: 'Garland' },
   { id: 'topper', label: 'Toppers' },
   { id: 'present', label: 'Presents' },
+  { id: 'elf', label: 'Elf' },
 ]
 
 export function Palette({

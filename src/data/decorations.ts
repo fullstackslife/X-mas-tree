@@ -39,6 +39,12 @@ import presentBrown from '../assets/decorations/present-brown.png'
 import presentGold from '../assets/decorations/present-gold.png'
 import presentCandy from '../assets/decorations/present-candy.png'
 
+import elfShelfSitter from '../assets/decorations/elf-shelf-sitter.png'
+import elfSitting from '../assets/decorations/elf-sitting.png'
+import elfPeeking from '../assets/decorations/elf-peeking.png'
+import elfUpsideDown from '../assets/decorations/elf-upside-down.png'
+import elfStanding from '../assets/decorations/elf-standing.png'
+
 export const DECORATIONS: DecorationDef[] = [
   { id: 'bauble-red', name: 'Red Bauble', kind: 'ornament', src: baubleRed, defaultScale: 0.45 },
   { id: 'bauble-crimson', name: 'Crimson Bauble', kind: 'ornament', src: baubleCrimson, defaultScale: 0.45 },
@@ -84,6 +90,12 @@ export const DECORATIONS: DecorationDef[] = [
   { id: 'present-brown', name: 'Brown Present', kind: 'present', src: presentBrown, defaultScale: 0.5 },
   { id: 'present-gold', name: 'Gold Present', kind: 'present', src: presentGold, defaultScale: 0.5 },
   { id: 'present-candy', name: 'Candy Present', kind: 'present', src: presentCandy, defaultScale: 0.5 },
+
+  { id: 'elf-shelf-sitter', name: 'Elf on a Shelf', kind: 'elf', src: elfShelfSitter, defaultScale: 0.62 },
+  { id: 'elf-sitting', name: 'Sitting Elf', kind: 'elf', src: elfSitting, defaultScale: 0.55 },
+  { id: 'elf-peeking', name: 'Peeking Elf', kind: 'elf', src: elfPeeking, defaultScale: 0.55 },
+  { id: 'elf-upside-down', name: 'Upside Down Elf', kind: 'elf', src: elfUpsideDown, defaultScale: 0.55 },
+  { id: 'elf-standing', name: 'Standing Elf', kind: 'elf', src: elfStanding, defaultScale: 0.55 },
 ]
 
 export function getDecoration(id: string): DecorationDef | undefined {
@@ -91,3 +103,5 @@ export function getDecoration(id: string): DecorationDef | undefined {
 }
 
 export const ORNAMENT_COUNT = DECORATIONS.filter((d) => d.kind === 'ornament').length
+
+export const ELF_DECORATIONS = DECORATIONS.filter((d) => d.kind === 'elf')

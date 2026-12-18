@@ -25,14 +25,22 @@ Sliced via `scripts/slice-assets.mjs` into `src/assets/` + `manifest.json`.
 | present-thud.mp3 | Soft cardboard present box thud on floor | eleven_text_to_sound_v3 | 1.33 |
 | export-success.mp3 | Short happy success chime soft bells | eleven_text_to_sound_v3 | 2.50 |
 | cozy-music.mp3 | Cozy Christmas music bed soft bells warm pads gentle cheerful loop no vocals | eleven_music_v2_5 | 149.97 |
+| elf-giggle.mp3 | Short cute mischievous elf giggle soft playful | eleven_text_to_sound_v3 | 1.67 |
+
+### Elf addon images (Cursor GenerateImage, 0 ElevenLabs credits)
+
+| Asset | Notes |
+| --- | --- |
+| elf-on-shelf | Elf sitting on wooden shelf plank |
+| elf-poses-sheet | 4 poses: sitting, peeking, upside down, standing |
 
 ## Running total
 
 | Category | Credits |
 | --- | --- |
 | Images | 0 (not ElevenLabs) |
-| SFX (5) | 9.17 |
+| SFX (6) | 10.84 |
 | Music (1) | 149.97 |
-| **Total** | **159.14** |
+| **Total** | **160.81** |
 
 Under budget (10,000). Nothing remaining to generate.

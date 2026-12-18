@@ -16,5 +16,7 @@ describe('game data', () => {
     expect(DECORATIONS.some((d) => d.kind === 'garland')).toBe(true)
     expect(DECORATIONS.some((d) => d.kind === 'topper')).toBe(true)
     expect(DECORATIONS.some((d) => d.kind === 'present')).toBe(true)
+    expect(DECORATIONS.filter((d) => d.kind === 'elf').length).toBeGreaterThanOrEqual(5)
+    expect(DECORATIONS.some((d) => d.id === 'elf-shelf-sitter')).toBe(true)
   })
 })

@@ -35,6 +35,7 @@ The Vite `base` is set from the git remote repo name (`/X-mas-tree/`) so assets 
 
 - 5 trees, including the Charlie Brown tree (exactly one ornament, leans when placed)
 - 20+ ornaments, light strands, garland, toppers, presents
+- Elf on a Shelf addon: 5 elf poses, place anywhere in the scene, **Hide the Elf** button
 - Drag and drop on desktop and mobile touch
 - Undo / Redo / Clear / Random Decorate / Surprise Me
 - Save to `localStorage`, export decorated tree as PNG

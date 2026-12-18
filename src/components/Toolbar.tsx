@@ -7,6 +7,7 @@ export function Toolbar({
   onClear,
   onRandom,
   onSurprise,
+  onHideElf,
   onExport,
   onToggleSound,
   hasSelection,
@@ -23,6 +24,7 @@ export function Toolbar({
   onClear: () => void
   onRandom: () => void
   onSurprise: () => void
+  onHideElf: () => void
   onExport: () => void
   onToggleSound: () => void
   hasSelection: boolean
@@ -35,6 +37,7 @@ export function Toolbar({
     'rounded-full px-3 py-2 text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed'
   const solid = `${btn} bg-[#8b1e1e] text-[#fff7e8] hover:bg-[#a32828]`
   const soft = `${btn} bg-[#fff7e8] text-[#3d1f14] hover:bg-white`
+  const elf = `${btn} bg-emerald-700 text-[#fff7e8] hover:bg-emerald-600`
 
   return (
     <div className="flex flex-col gap-2">
@@ -53,6 +56,9 @@ export function Toolbar({
         </button>
         <button type="button" className={solid} onClick={onSurprise}>
           Surprise Me
+        </button>
+        <button type="button" className={elf} onClick={onHideElf}>
+          Hide the Elf
         </button>
         <button type="button" className={solid} onClick={onExport}>
           Export PNG

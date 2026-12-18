@@ -252,6 +252,41 @@
       "width": 277,
       "height": 272,
       "defaultScale": 0.7
+    },
+    {
+      "name": "elf-shelf-sitter",
+      "file": "decorations/elf-shelf-sitter.png",
+      "width": 767,
+      "height": 884,
+      "defaultScale": 0.62
+    },
+    {
+      "name": "elf-sitting",
+      "file": "decorations/elf-sitting.png",
+      "width": 422,
+      "height": 453,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "elf-peeking",
+      "file": "decorations/elf-peeking.png",
+      "width": 422,
+      "height": 453,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "elf-upside-down",
+      "file": "decorations/elf-upside-down.png",
+      "width": 422,
+      "height": 453,
+      "defaultScale": 0.55
+    },
+    {
+      "name": "elf-standing",
+      "file": "decorations/elf-standing.png",
+      "width": 422,
+      "height": 453,
+      "defaultScale": 0.55
     }
   ],
   "trees": [
@@ -313,6 +348,7 @@
     "light-chime": "audio/light-chime.mp3",
     "present-thud": "audio/present-thud.mp3",
     "export-success": "audio/export-success.mp3",
-    "cozy-music": "audio/cozy-music.mp3"
+    "cozy-music": "audio/cozy-music.mp3",
+    "elf-giggle": "audio/elf-giggle.mp3"
   }
 }

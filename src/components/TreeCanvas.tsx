@@ -40,8 +40,8 @@ export function TreeCanvas({
 }) {
   const tree = getTree(treeId)
 
-  const sorted = [...items].sort((a, b) => {
-    const order = { lights: 0, garland: 1, ornament: 2, topper: 3, present: 4 }
+      const sorted = [...items].sort((a, b) => {
+    const order = { lights: 0, garland: 1, ornament: 2, topper: 3, present: 4, elf: 5 }
     return (order[a.kind] ?? 2) - (order[b.kind] ?? 2) || a.y - b.y
   })
 
@@ -94,14 +94,22 @@ export function TreeCanvas({
                 type="button"
                 className={`absolute touch-none -translate-x-1/2 -translate-y-1/2 ${
                   selected ? 'z-20 ring-2 ring-amber-300 rounded-lg' : 'z-10'
-                } ${sparkle ? 'sparkle' : ''}`}
+                } ${sparkle ? 'sparkle' : ''} ${item.kind === 'elf' && sparkle ? 'elf-wiggle' : ''}`}
                 style={{
                   left: `${item.x * 100}%`,
                   top: `${item.y * 100}%`,
-                  width: item.kind === 'garland' ? '70%' : item.kind === 'topper' ? '22%' : '14%',
+                  width:
+                    item.kind === 'garland'
+                      ? '70%'
+                      : item.kind === 'topper'
+                        ? '22%'
+                        : item.kind === 'elf'
+                          ? '18%'
+                          : '14%',
                   transform: `translate(-50%, -50%) rotate(${item.rotation + (tree.leanOnPlace && item.kind === 'ornament' ? treeLean : 0)}deg) scaleX(${item.flipX ? -1 : 1}) scale(${item.scale})`,
                   filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.35))',
                 }}
+                data-kind={item.kind}
                 onPointerDown={(e) => {
                   e.stopPropagation()
                   onItemPointerDown(item.id, e)

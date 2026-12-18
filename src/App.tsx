@@ -135,6 +135,8 @@ export default function App() {
     else if (def.kind === 'lights') store.placeDecoration(decorationId, 0.5, 0.48)
     else if (def.kind === 'present')
       store.placeDecoration(decorationId, 0.45 + Math.random() * 0.1, 0.88)
+    else if (def.kind === 'elf')
+      store.placeDecoration(decorationId, 0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.55)
     else
       store.placeDecoration(
         decorationId,
@@ -205,6 +207,7 @@ export default function App() {
             onClear={store.clearAll}
             onRandom={store.randomDecorate}
             onSurprise={store.surpriseMe}
+            onHideElf={store.hideTheElf}
             onExport={exportPng}
             onToggleSound={() => store.setSoundOn(!store.soundOn)}
             hasSelection={!!store.selected}

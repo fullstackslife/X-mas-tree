@@ -26,6 +26,7 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   const garlands = DECORATIONS.filter((d) => d.kind === 'garland')
   const toppers = DECORATIONS.filter((d) => d.kind === 'topper')
   const presents = DECORATIONS.filter((d) => d.kind === 'present')
+  const elves = DECORATIONS.filter((d) => d.kind === 'elf')
 
   const items: PlacedItem[] = []
   const maxOrn =
@@ -100,6 +101,28 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
       scale: p.defaultScale * (0.8 + Math.random() * 0.35),
       rotation: (Math.random() - 0.5) * 8,
       flipX: Math.random() > 0.5,
+    })
+  }
+
+  if (elves.length > 0 && (surprise || Math.random() > 0.4)) {
+    const elf = pick(elves)
+    const elfSpots = [
+      { x: 0.14, y: 0.24 },
+      { x: 0.86, y: 0.26 },
+      { x: 0.22, y: 0.7 },
+      { x: 0.78, y: 0.68 },
+    ]
+    const spot = pick(elfSpots)
+    items.push({
+      id: uid(),
+      decorationId: elf.id,
+      kind: 'elf',
+      x: spot.x,
+      y: spot.y,
+      scale: elf.defaultScale,
+      rotation: (Math.random() - 0.5) * 12,
+      flipX: Math.random() > 0.5,
+      sparkleUntil: Date.now() + 700,
     })
   }
 

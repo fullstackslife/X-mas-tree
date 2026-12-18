@@ -14,4 +14,16 @@ describe('randomDecorate', () => {
     expect(items.some((i) => i.kind === 'topper')).toBe(true)
     expect(items.filter((i) => i.kind === 'ornament').length).toBeGreaterThan(3)
   })
+
+  it('can place an elf during surprise decorate', () => {
+    let found = false
+    for (let i = 0; i < 12; i++) {
+      const items = buildRandomDecorate('fraser-fir', true)
+      if (items.some((it) => it.kind === 'elf')) {
+        found = true
+        break
+      }
+    }
+    expect(found).toBe(true)
+  })
 })

@@ -4,6 +4,7 @@ import lightChime from '../assets/audio/light-chime.mp3'
 import presentThud from '../assets/audio/present-thud.mp3'
 import exportSuccess from '../assets/audio/export-success.mp3'
 import cozyMusic from '../assets/audio/cozy-music.mp3'
+import elfGiggle from '../assets/audio/elf-giggle.mp3'
 
 export type SfxName =
   | 'ornament-pop'
@@ -11,6 +12,7 @@ export type SfxName =
   | 'light-chime'
   | 'present-thud'
   | 'export-success'
+  | 'elf-giggle'
 
 const SFX: Record<SfxName, string> = {
   'ornament-pop': ornamentPop,
@@ -18,6 +20,7 @@ const SFX: Record<SfxName, string> = {
   'light-chime': lightChime,
   'present-thud': presentThud,
   'export-success': exportSuccess,
+  'elf-giggle': elfGiggle,
 }
 
 let soundOn = false
@@ -61,5 +64,6 @@ export function playPlacementSound(kind: string) {
   if (kind === 'present') playSfx('present-thud')
   else if (kind === 'lights') playSfx('light-chime')
   else if (kind === 'topper') playSfx('bell-jingle')
+  else if (kind === 'elf') playSfx('elf-giggle')
   else playSfx('ornament-pop')
 }
