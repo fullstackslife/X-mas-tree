@@ -76,10 +76,10 @@ export function TreeCanvas({
         <FallingSnow active={snowOn} />
       </div>
 
-      <div className="absolute inset-0 flex items-end justify-center px-3 pb-5 pt-10 sm:px-5 sm:pb-6 sm:pt-12">
+      <div className="absolute inset-0 flex items-end justify-center px-2 pb-2 pt-6 sm:px-4 sm:pb-3 sm:pt-8">
         <div
           id="tree-stage"
-          className="relative h-[86%] w-full max-w-xl overflow-visible"
+          className="relative h-[94%] w-full max-w-xl overflow-visible"
           onClick={(e) => {
             if (!lightsMode) return
             e.stopPropagation()

@@ -218,7 +218,6 @@ export function useGameStore() {
         if (item.kind === 'lights') return item
         if (!record) {
           const live = dragClamp(x, y, item.kind, item.scale, snapshot.treeId)
-          if (item.kind === 'topper') return { ...item, x: 0.5, y: 0.11 }
           return { ...item, x: live.x, y: live.y }
         }
         const fitted = fitItemTransform(x, y, item.kind, item.scale, snapshot.treeId)
