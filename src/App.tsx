@@ -8,6 +8,7 @@ import { getDecoration } from './data/decorations'
 import { getTree } from './data/trees'
 import { useGameStore } from './hooks/useGameStore'
 import { playSfx } from './lib/audio'
+import { clampScale } from './lib/placement'
 import type { DecorationKind } from './types'
 
 export default function App() {
@@ -75,6 +76,8 @@ export default function App() {
       }
 
       if (drag.mode === 'move' && drag.itemId) {
+        // A plain click should only select — don't nudge the item.
+        if (!drag.moved) return
         const item = s.snapshot.items.find((i) => i.id === drag.itemId)
         if (!item) return
         if (item.kind === 'ornament' || item.kind === 'garland') {
@@ -131,17 +134,17 @@ export default function App() {
     if (dragRef.current?.moved) return
     const def = getDecoration(decorationId)
     if (!def) return
-    if (def.kind === 'topper') store.placeDecoration(decorationId, 0.5, 0.08)
+    if (def.kind === 'topper') store.placeDecoration(decorationId, 0.5, 0.11)
     else if (def.kind === 'lights') store.placeDecoration(decorationId, 0.5, 0.48)
     else if (def.kind === 'present')
-      store.placeDecoration(decorationId, 0.45 + Math.random() * 0.1, 0.88)
+      store.placeDecoration(decorationId, 0.45 + Math.random() * 0.1, 0.86)
     else if (def.kind === 'elf')
-      store.placeDecoration(decorationId, 0.18 + Math.random() * 0.64, 0.2 + Math.random() * 0.55)
+      store.placeDecoration(decorationId, 0.22 + Math.random() * 0.56, 0.22 + Math.random() * 0.5)
     else
       store.placeDecoration(
         decorationId,
-        0.45 + Math.random() * 0.1,
-        0.4 + Math.random() * 0.25,
+        0.46 + Math.random() * 0.08,
+        0.35 + Math.random() * 0.28,
       )
   }
 
@@ -214,7 +217,7 @@ export default function App() {
             onScale={(d) =>
               store.selected &&
               store.updateItem(store.selected.id, {
-                scale: Math.min(1.8, Math.max(0.2, store.selected.scale + d)),
+                scale: clampScale(store.selected.kind, store.selected.scale + d),
               })
             }
             onRotate={(d) =>

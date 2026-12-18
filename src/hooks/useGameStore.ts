@@ -3,6 +3,7 @@ import { DECORATIONS, getDecoration } from '../data/decorations'
 import { getTree } from '../data/trees'
 import { playPlacementSound, setSoundOn as setAudioOn } from '../lib/audio'
 import { createHistory, pushHistory, redoHistory, undoHistory } from '../lib/history'
+import { fitItemTransform, isNearTree as nearTree } from '../lib/placement'
 import { buildRandomDecorate, computeCharlieLean } from '../lib/randomDecorate'
 import { loadSnapshot, saveSnapshot } from '../lib/storage'
 import type {
@@ -27,8 +28,12 @@ const DEFAULT: GameSnapshot = {
 
 function withLean(snapshot: GameSnapshot): GameSnapshot {
   const tree = getTree(snapshot.treeId)
-  const lean = tree.leanOnPlace ? computeCharlieLean(snapshot.items) : 0
-  return { ...snapshot, treeLean: lean }
+  const items = snapshot.items.map((item) => {
+    const fitted = fitItemTransform(item.x, item.y, item.kind, item.scale, snapshot.treeId)
+    return { ...item, ...fitted }
+  })
+  const lean = tree.leanOnPlace ? computeCharlieLean(items) : 0
+  return { ...snapshot, items, treeLean: lean }
 }
 
 export function useGameStore() {
@@ -89,16 +94,7 @@ export function useGameStore() {
 
   const isNearTree = useCallback(
     (x: number, y: number, kind: string) => {
-      // Elves can perch anywhere in the scene (classic shelf mischief).
-      if (kind === 'elf') return x >= 0.02 && x <= 0.98 && y >= 0.05 && y <= 0.96
-      if (kind === 'present') return y > 0.72 && x > 0.1 && x < 0.9
-      const tree = getTree(snapshot.treeId)
-      const pad = tree.hitPad ?? 0.12
-      const cx = 0.5
-      const cy = 0.48
-      const dx = (x - cx) / (0.38 + pad)
-      const dy = (y - cy) / (0.42 + pad)
-      return dx * dx + dy * dy <= 1
+      return nearTree(x, y, kind as PlacedItem['kind'], snapshot.treeId)
     },
     [snapshot.treeId],
   )
@@ -126,31 +122,17 @@ export function useGameStore() {
 
       if (def.kind === 'topper') {
         items = items.filter((i) => i.kind !== 'topper')
-        x = 0.5
-        y = 0.08
       }
 
-      if (def.kind === 'lights') {
-        x = 0.5
-        y = 0.48
-      }
-
-      if (def.kind === 'present') {
-        y = Math.max(0.78, Math.min(0.94, y))
-      }
-
-      if (def.kind === 'elf') {
-        x = Math.min(0.95, Math.max(0.05, x))
-        y = Math.min(0.94, Math.max(0.08, y))
-      }
+      const fitted = fitItemTransform(x, y, def.kind, def.defaultScale, snapshot.treeId)
 
       const item: PlacedItem = {
         id: uid(),
         decorationId: def.id,
         kind: def.kind,
-        x,
-        y,
-        scale: def.defaultScale,
+        x: fitted.x,
+        y: fitted.y,
+        scale: fitted.scale,
         rotation: 0,
         flipX: false,
         lightMode: def.kind === 'lights' ? (def.lightStyle === 'twinkle' ? 'twinkle' : 'on') : undefined,
@@ -170,17 +152,8 @@ export function useGameStore() {
     (id: string, x: number, y: number, record = false) => {
       const items = snapshot.items.map((item) => {
         if (item.id !== id) return item
-        if (item.kind === 'topper') return { ...item, x: 0.5, y: 0.08 }
-        if (item.kind === 'present') return { ...item, x, y: Math.max(0.78, Math.min(0.94, y)) }
-        if (item.kind === 'lights') return { ...item, x: 0.5, y: 0.48 }
-        if (item.kind === 'elf') {
-          return {
-            ...item,
-            x: Math.min(0.95, Math.max(0.05, x)),
-            y: Math.min(0.94, Math.max(0.08, y)),
-          }
-        }
-        return { ...item, x, y }
+        const fitted = fitItemTransform(x, y, item.kind, item.scale, snapshot.treeId)
+        return { ...item, x: fitted.x, y: fitted.y, scale: fitted.scale }
       })
       if (record) commit({ ...snapshot, items })
       else replaceSilent({ ...snapshot, items })
@@ -190,7 +163,18 @@ export function useGameStore() {
 
   const updateItem = useCallback(
     (id: string, patch: Partial<PlacedItem>) => {
-      const items = snapshot.items.map((item) => (item.id === id ? { ...item, ...patch } : item))
+      const items = snapshot.items.map((item) => {
+        if (item.id !== id) return item
+        const merged = { ...item, ...patch }
+        const fitted = fitItemTransform(
+          merged.x,
+          merged.y,
+          merged.kind,
+          merged.scale,
+          snapshot.treeId,
+        )
+        return { ...merged, ...fitted }
+      })
       commit({ ...snapshot, items })
     },
     [commit, snapshot],
@@ -274,13 +258,20 @@ export function useGameStore() {
     ]
     const spot = spots[Math.floor(Math.random() * spots.length)]
     const items = snapshot.items.filter((i) => i.kind !== 'elf')
+    const fitted = fitItemTransform(
+      spot.x,
+      spot.y,
+      'elf',
+      pick.defaultScale * (0.9 + Math.random() * 0.2),
+      snapshot.treeId,
+    )
     const item: PlacedItem = {
       id: uid(),
       decorationId: pick.id,
       kind: 'elf',
-      x: spot.x,
-      y: spot.y,
-      scale: pick.defaultScale * (0.9 + Math.random() * 0.2),
+      x: fitted.x,
+      y: fitted.y,
+      scale: fitted.scale,
       rotation: (Math.random() - 0.5) * 16,
       flipX: Math.random() > 0.5,
       sparkleUntil: Date.now() + 900,

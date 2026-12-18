@@ -1,6 +1,7 @@
 import { DECORATIONS } from '../data/decorations'
 import type { PlacedItem, TreeId } from '../types'
 import { getTree } from '../data/trees'
+import { fitItemTransform, treeHalfWidthAt } from './placement'
 
 function uid() {
   return `item-${Math.random().toString(36).slice(2, 10)}`
@@ -11,11 +12,12 @@ function pick<T>(arr: T[]): T {
 }
 
 function pointInTree(treeId: TreeId, i: number, total: number) {
-  const narrow = treeId === 'pencil-pine' || treeId === 'charlie-brown'
   const t = (i + 1) / (total + 1)
-  const y = 0.18 + t * 0.62
-  const spread = narrow ? 0.12 : 0.28
-  const x = 0.5 + (Math.random() - 0.5) * spread * (1 - Math.abs(t - 0.5) * 0.6)
+  const y = 0.18 + t * 0.58
+  const half = treeHalfWidthAt(y, treeId)
+  // Stay inside foliage with room for ornament radius.
+  const spread = Math.max(0.04, half * 0.7)
+  const x = 0.5 + (Math.random() - 0.5) * 2 * spread
   return { x, y }
 }
 
@@ -35,13 +37,20 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   for (let i = 0; i < maxOrn; i++) {
     const d = pick(ornaments)
     const p = pointInTree(treeId, i, maxOrn)
+    const fitted = fitItemTransform(
+      p.x,
+      p.y,
+      'ornament',
+      d.defaultScale * (0.85 + Math.random() * 0.25),
+      treeId,
+    )
     items.push({
       id: uid(),
       decorationId: d.id,
       kind: 'ornament',
-      x: p.x,
-      y: p.y,
-      scale: d.defaultScale * (0.85 + Math.random() * 0.3),
+      x: fitted.x,
+      y: fitted.y,
+      scale: fitted.scale,
       rotation: (Math.random() - 0.5) * 24,
       flipX: Math.random() > 0.85,
       sparkleUntil: Date.now() + 600,
@@ -50,13 +59,14 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
 
   if (treeId !== 'charlie-brown') {
     const light = pick(lights)
+    const lightFit = fitItemTransform(0.5, 0.48, 'lights', 1, treeId)
     items.push({
       id: uid(),
       decorationId: light.id,
       kind: 'lights',
-      x: 0.5,
-      y: 0.48,
-      scale: 1,
+      x: lightFit.x,
+      y: lightFit.y,
+      scale: lightFit.scale,
       rotation: 0,
       flipX: false,
       lightMode: light.lightStyle === 'twinkle' ? 'twinkle' : 'on',
@@ -64,26 +74,28 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
 
     if (surprise || Math.random() > 0.35) {
       const g = pick(garlands)
+      const gFit = fitItemTransform(0.5, 0.42 + Math.random() * 0.2, 'garland', g.defaultScale, treeId)
       items.push({
         id: uid(),
         decorationId: g.id,
         kind: 'garland',
-        x: 0.5,
-        y: 0.42 + Math.random() * 0.2,
-        scale: g.defaultScale,
+        x: gFit.x,
+        y: gFit.y,
+        scale: gFit.scale,
         rotation: (Math.random() - 0.5) * 10,
         flipX: false,
       })
     }
 
     const topper = pick(toppers)
+    const tFit = fitItemTransform(0.5, 0.11, 'topper', topper.defaultScale, treeId)
     items.push({
       id: uid(),
       decorationId: topper.id,
       kind: 'topper',
-      x: 0.5,
-      y: 0.08,
-      scale: topper.defaultScale,
+      x: tFit.x,
+      y: tFit.y,
+      scale: tFit.scale,
       rotation: 0,
       flipX: false,
     })
@@ -92,13 +104,20 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   const presentCount = surprise ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 3)
   for (let i = 0; i < presentCount; i++) {
     const p = pick(presents)
+    const pFit = fitItemTransform(
+      0.3 + Math.random() * 0.4,
+      0.84 + Math.random() * 0.04,
+      'present',
+      p.defaultScale * (0.85 + Math.random() * 0.2),
+      treeId,
+    )
     items.push({
       id: uid(),
       decorationId: p.id,
       kind: 'present',
-      x: 0.28 + Math.random() * 0.44,
-      y: 0.86 + Math.random() * 0.06,
-      scale: p.defaultScale * (0.8 + Math.random() * 0.35),
+      x: pFit.x,
+      y: pFit.y,
+      scale: pFit.scale,
       rotation: (Math.random() - 0.5) * 8,
       flipX: Math.random() > 0.5,
     })
@@ -107,19 +126,20 @@ export function buildRandomDecorate(treeId: TreeId, surprise = false): PlacedIte
   if (elves.length > 0 && (surprise || Math.random() > 0.4)) {
     const elf = pick(elves)
     const elfSpots = [
-      { x: 0.14, y: 0.24 },
-      { x: 0.86, y: 0.26 },
-      { x: 0.22, y: 0.7 },
-      { x: 0.78, y: 0.68 },
+      { x: 0.16, y: 0.26 },
+      { x: 0.84, y: 0.28 },
+      { x: 0.24, y: 0.68 },
+      { x: 0.76, y: 0.66 },
     ]
     const spot = pick(elfSpots)
+    const eFit = fitItemTransform(spot.x, spot.y, 'elf', elf.defaultScale, treeId)
     items.push({
       id: uid(),
       decorationId: elf.id,
       kind: 'elf',
-      x: spot.x,
-      y: spot.y,
-      scale: elf.defaultScale,
+      x: eFit.x,
+      y: eFit.y,
+      scale: eFit.scale,
       rotation: (Math.random() - 0.5) * 12,
       flipX: Math.random() > 0.5,
       sparkleUntil: Date.now() + 700,

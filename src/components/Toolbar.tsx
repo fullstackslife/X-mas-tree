@@ -68,28 +68,32 @@ export function Toolbar({
         </button>
       </div>
 
-      {hasSelection && (
-        <div className="flex flex-wrap gap-2 rounded-2xl bg-black/25 p-2 backdrop-blur-sm">
-          <button type="button" className={soft} onClick={() => onScale(0.08)}>
-            Bigger
-          </button>
-          <button type="button" className={soft} onClick={() => onScale(-0.08)}>
-            Smaller
-          </button>
-          <button type="button" className={soft} onClick={() => onRotate(-15)}>
-            Rotate Left
-          </button>
-          <button type="button" className={soft} onClick={() => onRotate(15)}>
-            Rotate Right
-          </button>
-          <button type="button" className={soft} onClick={onFlip}>
-            Flip
-          </button>
-          <button type="button" className={solid} onClick={onDelete}>
-            Delete
-          </button>
-        </div>
-      )}
+      {/* Keep this row mounted so selecting an item does not resize the tree. */}
+      <div
+        className={`grid min-h-[3.5rem] grid-cols-3 gap-2 rounded-2xl p-2 backdrop-blur-sm sm:grid-cols-6 ${
+          hasSelection ? 'bg-black/25 opacity-100' : 'pointer-events-none bg-transparent opacity-0'
+        }`}
+        aria-hidden={!hasSelection}
+      >
+        <button type="button" className={soft} onClick={() => onScale(0.08)} disabled={!hasSelection}>
+          Bigger
+        </button>
+        <button type="button" className={soft} onClick={() => onScale(-0.08)} disabled={!hasSelection}>
+          Smaller
+        </button>
+        <button type="button" className={soft} onClick={() => onRotate(-15)} disabled={!hasSelection}>
+          Rotate Left
+        </button>
+        <button type="button" className={soft} onClick={() => onRotate(15)} disabled={!hasSelection}>
+          Rotate Right
+        </button>
+        <button type="button" className={soft} onClick={onFlip} disabled={!hasSelection}>
+          Flip
+        </button>
+        <button type="button" className={solid} onClick={onDelete} disabled={!hasSelection}>
+          Delete
+        </button>
+      </div>
     </div>
   )
 }
