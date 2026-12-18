@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { DECORATIONS } from '../data/decorations'
 import { TREES } from '../data/trees'
 import type { DecorationKind, TreeId } from '../types'
@@ -31,6 +32,7 @@ export function Palette({
 }) {
   const items =
     category === 'all' ? DECORATIONS : DECORATIONS.filter((d) => d.kind === category)
+  const dragMovedRef = useRef(false)
 
   return (
     <aside className="flex h-full flex-col gap-3 overflow-hidden rounded-3xl bg-[#3d1f14]/85 p-3 text-[#fff7e8] shadow-xl backdrop-blur-md lg:w-80">
@@ -80,8 +82,28 @@ export function Palette({
               shakeId === item.id ? 'shake' : ''
             }`}
             title={item.name}
-            onPointerDown={(e) => onDragStart(item.id, e)}
-            onClick={() => onTapPlace(item.id)}
+            onPointerDown={(e) => {
+              dragMovedRef.current = false
+              const startX = e.clientX
+              const startY = e.clientY
+              const onMove = (ev: PointerEvent) => {
+                if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 6) {
+                  dragMovedRef.current = true
+                }
+              }
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove)
+                window.removeEventListener('pointerup', onUp)
+              }
+              window.addEventListener('pointermove', onMove)
+              window.addEventListener('pointerup', onUp)
+              onDragStart(item.id, e)
+            }}
+            onClick={() => {
+              // Drag-from-palette already placed on pointerup — don't also enter click-to-place.
+              if (dragMovedRef.current) return
+              onTapPlace(item.id)
+            }}
           >
             {item.kind === 'lights' ? (
               <div className="flex h-12 items-center justify-center gap-1">

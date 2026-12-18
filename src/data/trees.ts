@@ -25,7 +25,7 @@ export const TREES: TreeDef[] = [
     name: 'Slim Pencil Pine',
     description: 'Tall and narrow, perfect for small spaces.',
     src: pencil,
-    hitPad: 0.18,
+    hitPad: 0.1,
   },
   {
     id: 'pink-tinsel',
@@ -41,7 +41,7 @@ export const TREES: TreeDef[] = [
     src: charlie,
     maxOrnaments: 1,
     leanOnPlace: true,
-    hitPad: 0.22,
+    hitPad: 0.14,
   },
 ]
 

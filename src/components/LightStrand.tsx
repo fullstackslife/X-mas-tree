@@ -1,78 +1,139 @@
+import { useMemo } from 'react'
+import {
+  placeBulbs,
+  strandPathD,
+  type StrandPoint,
+} from '../lib/lightStrand'
 import type { LightMode, LightStyle } from '../types'
 
 const WARM = ['#ffe7b0', '#ffd27a', '#fff1cc']
 const MULTI = ['#ff5a5a', '#5ad1ff', '#7dff8a', '#ffd24d', '#ff7ad9']
 
 export function LightStrand({
+  points,
   style,
   mode,
   selected,
-  onClick,
+  showAnchors,
+  drafting = false,
+  onSelect,
+  onAnchorPointerDown,
+  onBulbClick,
 }: {
+  points: StrandPoint[]
   style: LightStyle
   mode: LightMode
   selected: boolean
-  onClick: () => void
+  showAnchors?: boolean
+  drafting?: boolean
+  onSelect?: () => void
+  onAnchorPointerDown?: (index: number, e: React.PointerEvent) => void
+  onBulbClick?: () => void
 }) {
-  const colors = style === 'warm-white' ? WARM : MULTI
-  const bulbs = Array.from({ length: 18 }, (_, i) => i)
+  const palette = style === 'warm-white' ? WARM : MULTI
   const off = mode === 'off'
   const twinkle = mode === 'twinkle' || style === 'twinkle'
+  const bulbs = useMemo(() => placeBulbs(points), [points])
+  const pathD = useMemo(() => strandPathD(points, 100), [points])
+
+  if (points.length === 0) return null
 
   return (
-    <button
-      type="button"
-      className={`absolute left-1/2 top-[18%] h-[58%] w-[72%] -translate-x-1/2 ${selected ? 'ring-2 ring-amber-300/80 rounded-full' : ''}`}
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick()
-      }}
-      aria-label={`Light strand ${mode}. Click to cycle.`}
-    >
-      <svg viewBox="0 0 100 120" className="h-full w-full overflow-visible">
+    <div className="pointer-events-none absolute inset-0 z-[5]" data-kind="lights">
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full overflow-visible"
+      >
+        {/* Wire — never captures pointer so ornaments can be placed through it. */}
         <path
-          d="M12 18 C 28 34, 22 50, 38 62 S 52 88, 70 96 S 88 108, 90 112"
+          d={pathD}
           fill="none"
-          stroke="#2f6b3a"
-          strokeWidth="1.2"
-          opacity={0.55}
+          stroke={drafting ? '#1a4d28' : '#1f3d28'}
+          strokeWidth={drafting ? 0.55 : 0.45}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={drafting ? 0.75 : 0.9}
+          vectorEffect="non-scaling-stroke"
+          style={{ pointerEvents: 'none' }}
         />
-        <path
-          d="M88 18 C 72 34, 78 50, 62 62 S 48 88, 30 96 S 12 108, 10 112"
-          fill="none"
-          stroke="#2f6b3a"
-          strokeWidth="1.2"
-          opacity={0.55}
-        />
-        <path
-          d="M50 12 C 34 36, 66 52, 40 72 S 70 96, 50 112"
-          fill="none"
-          stroke="#2f6b3a"
-          strokeWidth="1.2"
-          opacity={0.55}
-        />
-        {bulbs.map((i) => {
-          const t = i / (bulbs.length - 1)
-          const x = 50 + Math.sin(t * Math.PI * 2.4) * (28 - t * 8)
-          const y = 14 + t * 95
-          const color = colors[i % colors.length]
-          return (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r={2.4}
-              fill={color}
-              className={twinkle && !off ? 'bulb-twinkle' : ''}
-              style={{
-                opacity: off ? 0.18 : 0.95,
-                animationDelay: `${(i % 6) * 0.18}s`,
-                filter: off ? 'none' : `drop-shadow(0 0 3px ${color})`,
-              }}
-            />
-          )
-        })}
+        {bulbs.map((bulb, i) => (
+          <line
+            key={`stem-${i}`}
+            x1={bulb.x * 100}
+            y1={(bulb.y - 0.012) * 100}
+            x2={bulb.x * 100}
+            y2={bulb.y * 100}
+            stroke="#1f3d28"
+            strokeWidth={0.25}
+            opacity={0.7}
+          />
+        ))}
       </svg>
-    </button>
+
+      {bulbs.map((bulb, i) => {
+        const color = palette[i % palette.length]
+        return (
+          <button
+            key={`bulb-${i}`}
+            type="button"
+            className={`absolute z-[6] touch-none rounded-full ${
+              twinkle && !off ? 'bulb-twinkle' : ''
+            }`}
+            style={{
+              left: `${bulb.x * 100}%`,
+              top: `${bulb.y * 100}%`,
+              width: 8,
+              height: 8,
+              padding: 0,
+              transform: 'translate(-50%, -50%)',
+              background: off ? '#6b7280' : color,
+              opacity: off ? 0.35 : 0.95,
+              boxShadow: off ? 'none' : `0 0 6px ${color}`,
+              animationDelay: `${(i % 6) * 0.18}s`,
+              // Tiny hit target only — never block drops onto the same spot.
+              pointerEvents: drafting || selected ? 'auto' : 'auto',
+            }}
+            aria-label="Light bulb"
+            onClick={(e) => {
+              e.stopPropagation()
+              onBulbClick?.()
+              onSelect?.()
+            }}
+          />
+        )
+      })}
+
+      {(showAnchors || selected || drafting) &&
+        points.map((p, i) => (
+          <button
+            key={`anchor-${i}`}
+            type="button"
+            className={`absolute z-20 touch-none rounded-full border-2 ${
+              drafting
+                ? 'h-3.5 w-3.5 border-amber-200 bg-amber-300 shadow-[0_0_10px_rgba(255,220,120,0.9)]'
+                : selected
+                  ? 'h-3.5 w-3.5 border-amber-100 bg-amber-400 shadow-[0_0_8px_rgba(255,200,80,0.85)]'
+                  : 'h-2.5 w-2.5 border-amber-200/80 bg-amber-300/90'
+            }`}
+            style={{
+              left: `${p.x * 100}%`,
+              top: `${p.y * 100}%`,
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'auto',
+            }}
+            aria-label={`Light anchor ${i + 1}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              onSelect?.()
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation()
+              onSelect?.()
+              onAnchorPointerDown?.(i, e)
+            }}
+          />
+        ))}
+    </div>
   )
 }
