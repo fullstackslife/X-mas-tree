@@ -44,7 +44,7 @@ export function spanDistance(a: StrandPoint, b: StrandPoint): number {
 
 /** Sag depth in stage units — deeper for longer spans, never upward. */
 export function sagAmount(a: StrandPoint, b: StrandPoint): number {
-  return clamp(spanDistance(a, b) * 0.26, 0.028, 0.16)
+  return clamp(spanDistance(a, b) * 0.22, 0.02, 0.14)
 }
 
 /**

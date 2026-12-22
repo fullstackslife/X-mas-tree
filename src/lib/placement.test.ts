@@ -92,6 +92,33 @@ describe('placement zones', () => {
     expect(clampScale('lights', 2)).toBe(1)
   })
 
+  it('accepts present drops at the four rug spots through the drop transform', () => {
+    const spots: Array<[number, number]> = [
+      [0.15, 0.9],
+      [0.5, 0.86],
+      [0.85, 0.92],
+      [0.5, 0.97],
+    ]
+    for (const [x, y] of spots) {
+      expect(canPlaceAt(x, y, 'present', 'fraser-fir')).toBe(true)
+      const fitted = fitItemTransform(x, y, 'present', 0.52, 'fraser-fir')
+      expect(inFloorZone(fitted.x, fitted.y), `drop at (${x},${y})`).toBe(true)
+      expect(fitted.y).toBeGreaterThanOrEqual(0.86)
+      expect(fitted.y).toBeLessThanOrEqual(0.98)
+    }
+  })
+
+  it('caps garland scale and lets a placed garland move again', () => {
+    const placed = fitItemTransform(0.5, 0.4, 'garland', 3, 'fraser-fir')
+    expect(placed.scale).toBe(1.1)
+    expect(clampScale('garland', 3)).toBe(maxScaleForKind('garland'))
+
+    const moved = fitItemTransform(0.3, 0.5, 'garland', placed.scale, 'fraser-fir')
+    expect(moved.x).toBeCloseTo(0.3, 1)
+    expect(moved.y).toBeCloseTo(0.5, 1)
+    expect(moved.scale).toBe(1.1)
+  })
+
   it('snaps toppers to the crown on drop', () => {
     const topper = clampOntoTree(0.2, 0.4, 'topper', 0.55, 'fraser-fir')
     expect(topper.x).toBe(0.5)
